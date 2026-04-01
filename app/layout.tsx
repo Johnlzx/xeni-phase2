@@ -3,6 +3,7 @@ import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 import { FloatingButtonProvider } from "@/components/ui/floating-button-provider";
 import { AgentationProvider } from "@/components/dev/AgentationProvider";
+import { AppShell } from "@/components/app-sidebar";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -29,7 +30,9 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${inter.variable} ${poppins.variable} font-sans antialiased`}>
         <FloatingButtonProvider>
-          {children}
+          <AppShell>
+            {children}
+          </AppShell>
           <AgentationProvider />
         </FloatingButtonProvider>
       </body>

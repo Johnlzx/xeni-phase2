@@ -22,14 +22,15 @@ import {
   getAvatarColor,
   type Workspace,
 } from "@/data/ops-mock-data";
-import { OpsSidebar, type OpsMenuItem } from "@/components/ops/OpsSidebar";
+import { useOpsNavStore } from "@/store/ops-nav-store";
 import { FormAccuracyOverview } from "@/components/ops/form-accuracy";
 import { toast } from "sonner";
 
 const PAGE_SIZE = 10;
 
 export default function OpsPage() {
-  const [activeMenu, setActiveMenu] = useState<OpsMenuItem>("workspaces");
+  const activeMenu = useOpsNavStore((s) => s.activeMenu);
+  const setActiveMenu = useOpsNavStore((s) => s.setActiveMenu);
   const [workspaces, setWorkspaces] = useState<Workspace[]>(MOCK_WORKSPACES);
   const [activeTab, setActiveTab] = useState<"approved" | "pending">("approved");
   const [search, setSearch] = useState("");
@@ -110,7 +111,7 @@ export default function OpsPage() {
 
       {/* Body: Sidebar + Main */}
       <div className="flex flex-1 min-h-0">
-        <OpsSidebar activeItem={activeMenu} onNavigate={setActiveMenu} />
+        <OpsPageSidebar activeItem={activeMenu} onNavigate={setActiveMenu} />
 
         {activeMenu === "workspaces" ? (
           <main className="flex-1 overflow-y-auto">
@@ -258,6 +259,47 @@ export default function OpsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+// ============================================================================
+// OPS PAGE SIDEBAR (inline)
+// ============================================================================
+function OpsPageSidebar({
+  activeItem,
+  onNavigate,
+}: {
+  activeItem: string;
+  onNavigate: (item: "workspaces" | "form-accuracy") => void;
+}) {
+  const items = [
+    { id: "workspaces" as const, label: "Workspaces", icon: Building2 },
+    { id: "form-accuracy" as const, label: "Form Accuracy", icon: FileText },
+  ];
+
+  return (
+    <nav className="w-[200px] shrink-0 border-r border-stone-200 bg-white py-3 px-2">
+      <div className="space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeItem === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => onNavigate(item.id)}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                isActive
+                  ? "bg-[#0E4268] text-white"
+                  : "text-stone-600 hover:bg-stone-100"
+              }`}
+            >
+              <Icon className="size-4" />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 

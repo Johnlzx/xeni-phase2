@@ -1,5 +1,5 @@
 export { CaseDetailLayout } from "./CaseDetailLayout";
-export { CaseDetailHeader } from "./CaseDetailHeader";
+export { CaseDetailContentHeader } from "./CaseDetailContentHeader";
 export { CaseDetailContent } from "./CaseDetailContent";
 export { XeniLogo } from "./XeniLogo";
 

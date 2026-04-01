@@ -317,8 +317,8 @@ const Sidebar = ({
       <div
         className="fixed z-30 transition-all duration-200 ease-out"
         style={{
-          top: "calc(var(--header-height, 104px) + 16px)",
-          left: "16px",
+          top: "calc(48px + 16px)",
+          left: "calc(var(--sidebar-width, 16rem) + 16px)",
         }}
       >
         <div className="flex flex-col rounded-2xl bg-white border border-stone-200 shadow-sm overflow-hidden">
@@ -408,9 +408,9 @@ const Sidebar = ({
       onDragLeave={handleNativeDragLeave}
       onDrop={handleNativeDrop}
       style={{
-        top: "calc(var(--header-height, 104px) + 16px)",
-        left: "16px",
-        height: "calc(100dvh - var(--header-height, 104px) - 32px)",
+        top: "calc(48px + 16px)",
+        left: "calc(var(--sidebar-width, 16rem) + 16px)",
+        height: "calc(100dvh - 48px - 32px)",
       }}
       className={cn(
         "fixed z-30 w-64 flex flex-col rounded-xl border shadow-sm overflow-hidden transition-all duration-200 ease-out",
@@ -3275,9 +3275,9 @@ const LoadingState = () => {
       <div
         className="fixed z-30 w-64 rounded-xl border border-stone-200 bg-white overflow-hidden"
         style={{
-          top: "calc(var(--header-height, 104px) + 16px)",
-          left: "16px",
-          height: "calc(100dvh - var(--header-height, 104px) - 32px)",
+          top: "calc(48px + 16px)",
+          left: "calc(var(--sidebar-width, 16rem) + 16px)",
+          height: "calc(100dvh - 48px - 32px)",
         }}
       >
         {/* Sidebar header skeleton */}
@@ -3478,7 +3478,7 @@ export function FileHubContent() {
     return (
       <div
         className="bg-stone-100 flex flex-col"
-        style={{ height: "calc(100dvh - var(--header-height, 104px))" }}
+        style={{ height: "calc(100dvh - 48px)" }}
       >
         <EmptyState onUpload={uploadDocuments} />
       </div>

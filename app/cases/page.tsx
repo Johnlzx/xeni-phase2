@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Globe, MoreVertical, Trash2, Settings, X, Plus } from "lucide-react";
-import { XeniLogo } from "@/components/case-detail/XeniLogo";
 import { CreateCaseModal } from "@/components/case-hub/CreateCaseModal";
 import { CaseListEmptyState } from "@/components/case-hub/CaseListEmptyState";
 import { useCaseDetailStore } from "@/store/case-detail-store";
@@ -93,35 +92,13 @@ export default function CasesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      {/* Header */}
-      <header className="h-14 bg-white border-b border-stone-200 px-6 flex items-center justify-between sticky top-0 z-40">
-        <Link
-          href="/cases"
-          className="hover:opacity-80 transition-opacity"
-          aria-label="Xeni home"
-        >
-          <XeniLogo size="md" />
-        </Link>
-        <div className="flex items-center gap-3">
-          <button
-            className="size-8 rounded-full bg-[#0E4268] text-white font-medium flex items-center justify-center text-sm"
-            aria-label="User menu"
-          >
-            JD
-          </button>
-        </div>
-      </header>
-
-      {/* Action Bar - only show when there are cases */}
-      {cases.length > 0 && (
-        <div className="sticky top-14 z-10 bg-[#F8FAFC] border-b border-gray-100">
-          <div className="px-8 py-4">
-            <div className="flex items-center justify-between">
-              {/* Left: Title */}
-              <h1 className="text-xl font-semibold text-gray-900">Cases</h1>
-
-              {/* Right: New Case Button */}
+    <div className="h-full bg-[#F8FAFC]">
+      {/* Action Bar */}
+      <div className="sticky top-0 z-10 bg-[#F8FAFC] border-b border-gray-100">
+        <div className="px-8 py-4">
+          <div className="flex items-center justify-between">
+            <h1 className="text-xl font-semibold text-gray-900">Cases</h1>
+            {cases.length > 0 && (
               <button
                 onClick={handleOpenCreateModal}
                 className="flex items-center gap-2 px-4 py-2.5 bg-[#0E4369] hover:bg-[#0B3654] text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
@@ -129,10 +106,10 @@ export default function CasesPage() {
                 <Plus className="w-4 h-4" />
                 New Case
               </button>
-            </div>
+            )}
           </div>
         </div>
-      )}
+      </div>
 
       {/* Main Content */}
       <main className="p-8">

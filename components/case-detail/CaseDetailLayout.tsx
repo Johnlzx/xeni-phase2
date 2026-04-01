@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CaseDetailHeader } from "./CaseDetailHeader";
+import { useEffect } from "react";
+import { CaseDetailContentHeader } from "./CaseDetailContentHeader";
 import { CaseDetailContent } from "./CaseDetailContent";
 import { useCaseDetailStore } from "@/store/case-detail-store";
 
@@ -11,31 +11,15 @@ interface CaseDetailLayoutProps {
 
 export function CaseDetailLayout({ caseId }: CaseDetailLayoutProps) {
   const setCaseId = useCaseDetailStore((state) => state.setCaseId);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [headerHeight, setHeaderHeight] = useState(104);
 
   useEffect(() => {
     setCaseId(caseId);
   }, [caseId, setCaseId]);
 
-  // Update CSS variable when header height changes
-  useEffect(() => {
-    document.documentElement.style.setProperty(
-      "--header-height",
-      `${headerHeight}px`
-    );
-  }, [headerHeight]);
-
   return (
-    <div className="h-dvh w-full flex flex-col bg-stone-50">
-      {/* Fixed Header with scroll-aware layout */}
-      <CaseDetailHeader
-        contentRef={contentRef}
-        onHeightChange={setHeaderHeight}
-      />
-
-      {/* Content Area - scrollable for header animation */}
-      <main ref={contentRef} className="flex-1 overflow-auto">
+    <div className="h-full w-full flex flex-col bg-stone-50">
+      <CaseDetailContentHeader />
+      <main className="flex-1 overflow-auto">
         <CaseDetailContent />
       </main>
     </div>
