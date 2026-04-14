@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   useCaseDetailStore,
+  useDocumentGroups,
   useHasNewFilesAfterAnalysis,
   useNewFilesCount,
   useEnhancedChecklistItems,
@@ -168,7 +169,7 @@ function EmptyStateLayout({
 
 // Empty state - before analysis
 function ApplicationEmptyState({ onStartAnalysis }: { onStartAnalysis?: () => void }) {
-  const documentGroups = useCaseDetailStore((state) => state.documentGroups);
+  const documentGroups = useDocumentGroups();
 
   const hasReviewedDocs = documentGroups.some(
     (g) => g.id !== "unclassified" && g.status === "reviewed" && g.files.some((f) => !f.isRemoved)

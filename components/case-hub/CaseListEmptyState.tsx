@@ -35,10 +35,10 @@ export function CaseListEmptyState({ onCreateCase }: CaseListEmptyStateProps) {
 
       {/* Content */}
       <h2 className="text-xl font-semibold text-stone-900 text-balance mb-2">
-        No cases yet
+        No matters yet
       </h2>
       <p className="text-sm text-stone-500 text-pretty max-w-xs mb-8">
-        Create your first immigration case to start managing applications,
+        Create your first matter to start managing applications,
         documents, and evidence.
       </p>
 
@@ -48,7 +48,7 @@ export function CaseListEmptyState({ onCreateCase }: CaseListEmptyStateProps) {
         className="flex items-center gap-2 px-5 py-3 bg-[#0E4268] hover:bg-[#0a3555] text-white text-sm font-medium rounded-xl transition-colors shadow-sm"
       >
         <Plus className="size-4" />
-        New Case
+        New Matter
       </button>
     </div>
   );

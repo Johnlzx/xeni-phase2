@@ -3,12 +3,164 @@
 import { useState, useRef, useEffect } from "react";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
-import { Pencil, Check, FileText, Users, BookOpen, AlertCircle } from "lucide-react";
-import { useCaseDetailStore, useCaseNotesSummary, useClientProfile, useDocumentGroups } from "@/store/case-detail-store";
+import { Pencil, Check, FileText, Users, BookOpen, AlertCircle, UserPlus, X, User } from "lucide-react";
+import { useCaseDetailStore, useCaseNotesSummary, useClientProfile, useDocumentGroups, useParties } from "@/store/case-detail-store";
+import type { PartyRole } from "@/types/case-detail";
 import { cn } from "@/lib/utils";
 import { TeamMemberEditor } from "./TeamMemberEditor";
 import { PassportPreviewModal } from "./PassportPreviewModal";
 import { CategoryReviewModal } from "../../shared";
+
+const ROLE_LABELS: Record<PartyRole, string> = {
+  applicant: "Applicant",
+  sponsor: "Sponsor",
+  dependant: "Dependant",
+  representative: "Representative",
+};
+
+const ROLE_OPTIONS: { value: PartyRole; label: string }[] = [
+  { value: "dependant", label: "Dependant" },
+  { value: "sponsor", label: "Sponsor" },
+  { value: "representative", label: "Representative" },
+];
+
+function PartiesSection() {
+  const parties = useParties();
+  const addParty = useCaseDetailStore((state) => state.addParty);
+  const removeParty = useCaseDetailStore((state) => state.removeParty);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newRole, setNewRole] = useState<PartyRole>("dependant");
+  const [newRelationship, setNewRelationship] = useState("");
+
+  const handleAdd = () => {
+    if (!newName.trim()) return;
+    addParty({
+      role: newRole,
+      name: newName.trim(),
+      relationship: newRelationship.trim() || undefined,
+    });
+    setNewName("");
+    setNewRelationship("");
+    setShowAddForm(false);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-1.5">
+          <Users className="size-3.5 text-stone-400" />
+          <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">
+            Parties
+          </p>
+          {parties.length > 0 && (
+            <span className="text-[10px] text-stone-400 tabular-nums">({parties.length})</span>
+          )}
+        </div>
+        {!showAddForm && (
+          <button
+            onClick={() => setShowAddForm(true)}
+            className="flex items-center gap-1 text-[10px] text-stone-500 hover:text-[#0E4268] transition-colors"
+          >
+            <UserPlus className="size-3" />
+            <span>Add</span>
+          </button>
+        )}
+      </div>
+
+      {/* Party list */}
+      <div className="space-y-1.5">
+        {parties.map((party) => (
+          <div
+            key={party.id}
+            className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-stone-50 group"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-6 rounded-full bg-stone-200 flex items-center justify-center shrink-0">
+                <User className="size-3 text-stone-500" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-stone-800 truncate">
+                  {party.name}
+                </div>
+                <div className="text-[10px] text-stone-500">
+                  {ROLE_LABELS[party.role]}
+                  {party.relationship && ` · ${party.relationship}`}
+                </div>
+              </div>
+            </div>
+            {!party.isPrimary && (
+              <button
+                onClick={() => removeParty(party.id)}
+                className="size-5 rounded flex items-center justify-center text-stone-400 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
+                title="Remove party"
+              >
+                <X className="size-3" />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Add party form */}
+      {showAddForm && (
+        <div className="mt-2 p-2.5 rounded-lg border border-stone-200 bg-stone-50 space-y-2">
+          <input
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="Name"
+            className="w-full text-xs px-2.5 py-1.5 border border-stone-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#0E4268]"
+            autoFocus
+            onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") setShowAddForm(false); }}
+          />
+          <div className="flex gap-2">
+            <select
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value as PartyRole)}
+              className="flex-1 text-xs px-2 py-1.5 border border-stone-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#0E4268]"
+            >
+              {ROLE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={newRelationship}
+              onChange={(e) => setNewRelationship(e.target.value)}
+              placeholder="Relationship (e.g., spouse)"
+              className="flex-1 text-xs px-2.5 py-1.5 border border-stone-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#0E4268]"
+            />
+          </div>
+          <div className="flex justify-end gap-1.5">
+            <button
+              onClick={() => setShowAddForm(false)}
+              className="px-2.5 py-1 text-[10px] text-stone-500 hover:bg-stone-100 rounded transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleAdd}
+              disabled={!newName.trim()}
+              className={cn(
+                "px-2.5 py-1 text-[10px] font-medium rounded transition-colors",
+                newName.trim()
+                  ? "bg-[#0E4268] text-white hover:bg-[#0a3555]"
+                  : "bg-stone-200 text-stone-400",
+              )}
+            >
+              Add Party
+            </button>
+          </div>
+        </div>
+      )}
+
+      {parties.length === 0 && !showAddForm && (
+        <p className="text-xs text-stone-400 italic">No parties added yet</p>
+      )}
+    </div>
+  );
+}
 
 export function CaseProfileCard() {
   const caseNotesSummary = useCaseNotesSummary();
@@ -207,6 +359,12 @@ export function CaseProfileCard() {
             </div>
           </div>
         </div>
+
+        {/* Divider */}
+        <div className="border-t border-stone-100" />
+
+        {/* Parties */}
+        <PartiesSection />
       </div>
 
       {/* Passport Preview Modal */}

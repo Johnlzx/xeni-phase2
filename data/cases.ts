@@ -39,7 +39,7 @@ export const MOCK_CASES: Case[] = [
   {
     id: 'case-002',
     referenceNumber: 'XEN-2024-002',
-    visaType: 'naturalisation',
+    visaType: null,
     status: 'intake',
     applicant: {
       id: 'applicant-002',
@@ -97,8 +97,72 @@ export const MOCK_CASES: Case[] = [
       logicIssues: 0,
     },
   },
+  {
+    id: 'case-004',
+    referenceNumber: 'XEN-2024-004',
+    visaType: 'partner-spouse',
+    status: 'review',
+    applicant: {
+      id: 'applicant-004',
+      email: 'priya.patel@email.com',
+      phone: '+91 98765 43210',
+      passport: {
+        givenNames: 'Priya',
+        surname: 'Patel',
+        nationality: 'Indian',
+        countryOfBirth: 'India',
+        dateOfBirth: '1990-03-12',
+        sex: 'F',
+        dateOfIssue: '2019-11-01',
+        dateOfExpiry: '2029-11-01',
+        passportNumber: 'IND789012',
+      },
+    },
+    advisor: MOCK_USERS[0],
+    assistant: MOCK_USERS[2],
+    createdAt: '2024-02-01T10:00:00Z',
+    updatedAt: '2024-02-05T14:00:00Z',
+    stats: {
+      documentsTotal: 13,
+      documentsUploaded: 12,
+      qualityIssues: 1,
+      logicIssues: 0,
+    },
+  },
+  {
+    id: 'case-005',
+    referenceNumber: 'XEN-2024-005',
+    visaType: 'skilled-worker',
+    status: 'intake',
+    applicant: {
+      id: 'applicant-005',
+      email: 'erik.muller@email.com',
+      phone: '+49 170 1234567',
+      passport: {
+        givenNames: 'Erik',
+        surname: 'Müller',
+        nationality: 'German',
+        countryOfBirth: 'Germany',
+        dateOfBirth: '1995-11-08',
+        sex: 'M',
+        dateOfIssue: '2021-09-01',
+        dateOfExpiry: '2031-09-01',
+        passportNumber: 'DEU567890',
+      },
+    },
+    advisor: MOCK_USERS[1],
+    createdAt: '2024-02-10T10:00:00Z',
+    updatedAt: '2024-02-11T16:00:00Z',
+    stats: {
+      documentsTotal: 6,
+      documentsUploaded: 6,
+      qualityIssues: 0,
+      logicIssues: 0,
+    },
+  },
 ];
 
+// Also make visaType nullable for fresh matters
 export function getCaseById(caseId: string): Case | undefined {
   return MOCK_CASES.find((c) => c.id === caseId);
 }

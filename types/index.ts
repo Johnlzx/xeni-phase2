@@ -3,7 +3,8 @@ export type VisaType =
   | 'skilled-worker'
   | 'naturalisation'
   | 'visitor'
-  | 'partner-spouse';
+  | 'partner-spouse'
+  | 'au-partner';
 
 // Case status types
 export type CaseStatus =
@@ -60,7 +61,7 @@ export interface CaseStats {
 export interface Case {
   id: string;
   referenceNumber: string;
-  visaType: VisaType;
+  visaType: VisaType | null;
   status: CaseStatus;
   applicant: Applicant;
   advisor: User;

@@ -86,6 +86,17 @@ export const VISA_TYPES: {
     bgColor: "bg-rose-50",
     borderColor: "border-rose-200",
   },
+  {
+    id: "au-partner",
+    name: "Partner Visa (Australia, subclass 820/801)",
+    shortName: "AU Partner",
+    description: "Onshore partner visa for Australia — temporary (820) and permanent (801) stages",
+    icon: VISA_TYPE_ICONS["au-partner"],
+    processingTime: "12–24 months",
+    color: "text-teal-600",
+    bgColor: "bg-teal-50",
+    borderColor: "border-teal-200",
+  },
 ];
 
 // Get visa config by ID

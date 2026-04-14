@@ -1570,7 +1570,7 @@ function Header() {
     <div className="bg-white h-[50px] border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
       <div className="flex items-center gap-4">
         <Link
-          href="/cases"
+          href="/matters"
           className="w-5 h-5 bg-black rounded-sm flex items-center justify-center text-white font-bold text-xs hover:bg-gray-800 transition-colors"
         >
           X
@@ -1578,10 +1578,10 @@ function Header() {
         <div className="h-4 w-px bg-gray-300"></div>
         <div className="flex items-center gap-2 text-sm">
           <Link
-            href="/cases"
+            href="/matters"
             className="text-gray-500 hover:text-gray-700 transition-colors"
           >
-            Cases
+            Matters
           </Link>
           <ChevronRight size={14} className="text-gray-400" />
           <span className="font-medium text-gray-900">

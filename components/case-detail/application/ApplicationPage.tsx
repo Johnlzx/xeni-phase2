@@ -681,11 +681,86 @@ function ChecklistSidebarItem({
   );
 }
 
+// Application selector bar - shown when multiple applications exist
+function ApplicationSelectorBar() {
+  const applications = useCaseDetailStore((state) => state.applications);
+  const activeApplicationId = useCaseDetailStore((state) => state.activeApplicationId);
+  const setActiveApplicationId = useCaseDetailStore((state) => state.setActiveApplicationId);
+  const setActiveNav = useCaseDetailStore((state) => state.setActiveNav);
+
+  if (applications.length <= 1) return null;
+
+  return (
+    <div className="shrink-0 flex items-center gap-2 px-4 pb-0">
+      <div className="flex items-center gap-2 bg-white rounded-lg border border-stone-200 px-1 py-1">
+        {applications.map((app) => {
+          const config = getVisaConfig(app.visaType);
+          const isActive = app.id === activeApplicationId;
+          return (
+            <button
+              key={app.id}
+              onClick={() => setActiveApplicationId(app.id)}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+                isActive
+                  ? "bg-stone-100 text-stone-900"
+                  : "text-stone-500 hover:text-stone-700 hover:bg-stone-50",
+              )}
+            >
+              {config && (
+                <config.icon size={14} className={isActive ? config.color : "text-stone-400"} />
+              )}
+              <span>{config?.shortName || app.visaType}</span>
+              {app.label && (
+                <span className="text-stone-400 font-normal">({app.label})</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        onClick={() => setActiveNav("overview")}
+        className="flex items-center gap-1 px-2 py-1.5 text-xs text-stone-400 hover:text-stone-600 transition-colors"
+      >
+        <Plus size={12} />
+        <span>New</span>
+      </button>
+    </div>
+  );
+}
+
+// Empty state - no applications created yet
+function NoApplicationsEmptyState() {
+  const setActiveNav = useCaseDetailStore((state) => state.setActiveNav);
+
+  return (
+    <div className="h-full flex flex-col items-center justify-center p-8">
+      <div className="size-12 rounded-xl bg-stone-100 flex items-center justify-center mb-3">
+        <FileSearch className="size-6 text-stone-400" />
+      </div>
+      <h4 className="text-sm font-semibold text-stone-700 mb-1 text-center">
+        No application yet
+      </h4>
+      <p className="text-sm text-stone-500 text-center text-pretty max-w-xs leading-relaxed">
+        Upload and review documents first, then create an application when you&apos;re ready to start.
+      </p>
+      <button
+        onClick={() => setActiveNav("overview")}
+        className="mt-4 px-4 py-2 text-sm font-medium rounded-lg bg-[#0E4268] text-white hover:bg-[#0a3555] transition-colors flex items-center gap-2"
+      >
+        Go to Overview
+        <ChevronRight className="size-4" />
+      </button>
+    </div>
+  );
+}
+
 export function ApplicationPage() {
   const lastAnalysisAt = useCaseDetailStore((state) => state.lastAnalysisAt);
   const isAnalyzing = useCaseDetailStore((state) => state.isAnalyzingDocuments);
   const selectedVisaType = useCaseDetailStore((state) => state.selectedVisaType);
   const questionnaireAnswers = useCaseDetailStore((state) => state.questionnaireAnswers);
+  const applications = useCaseDetailStore((state) => state.applications);
   const enhancedItems = useEnhancedChecklistItems();
   const enhancedIssues = useEnhancedQualityIssues();
 
@@ -761,11 +836,24 @@ export function ApplicationPage() {
     return enhancedIssues.filter((issue) => sectionItemIds.includes(issue.linkedChecklistItemId));
   }, [selectedSection, enhancedIssues]);
 
+  // No applications and no visa type selected — show empty state
+  const hasNoApplicationContext = applications.length === 0 && !selectedVisaType;
+
   return (
     <div className="h-full flex flex-col bg-stone-100 overflow-hidden">
+      {/* Application selector bar - shown when multiple apps exist */}
+      {applications.length > 1 && (
+        <div className="shrink-0 pt-4 px-4">
+          <ApplicationSelectorBar />
+        </div>
+      )}
       {/* Content - no top header bar, header is integrated into main content */}
       <div className="flex-1 flex min-h-0 overflow-hidden gap-3 p-4">
-        {isAnalyzing ? (
+        {hasNoApplicationContext ? (
+          <div className="flex-1 bg-white rounded-xl border border-stone-200 overflow-hidden">
+            <NoApplicationsEmptyState />
+          </div>
+        ) : isAnalyzing ? (
           <div className="flex-1 bg-white rounded-xl border border-stone-200 overflow-hidden">
             <AnalyzingSkeleton />
           </div>

@@ -3,6 +3,100 @@ import { PassportInfo, VisaType } from "./index";
 // Navigation
 export type CaseDetailNavItem = "overview" | "documents" | "application";
 
+// ============================================
+// Facts — Matter-level extracted data points
+// ============================================
+
+export type FactType =
+  | 'full_name' | 'given_names' | 'surname'
+  | 'date_of_birth' | 'nationality' | 'country_of_birth'
+  | 'sex' | 'passport_number' | 'passport_expiry' | 'passport_issue'
+  | 'email' | 'phone' | 'address'
+  | 'employer' | 'job_title' | 'salary' | 'employment_start_date'
+  | 'qualification' | 'english_level'
+  | 'relationship_status' | 'partner_name'
+  | string;  // extensible for custom fact types
+
+export type FactConfidence = 'verified' | 'extracted' | 'inferred' | 'manual';
+
+export interface FactProvenance {
+  sourceType: 'document' | 'questionnaire' | 'manual';
+  fileId?: string;
+  fileName?: string;
+  pageNumber?: number;
+  fieldPath?: string;
+}
+
+export interface Fact {
+  id: string;
+  type: FactType;
+  label: string;
+  value: string;
+  confidence: FactConfidence;
+  provenance: FactProvenance;
+  partyId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ============================================
+// Application — per-visa-application state
+// ============================================
+
+export type ApplicationStatus = 'draft' | 'in_progress' | 'ready' | 'submitted';
+
+export interface Application {
+  id: string;
+  visaType: VisaType;
+  applicantPartyId?: string;
+  label?: string; // e.g., "Skilled Worker (Main Applicant)"
+  status: ApplicationStatus;
+  createdAt: string;
+
+  // Per-application workflow state (moved from root CaseDetailState)
+  applicationPhase: ApplicationPhase;
+  questionnaireAnswers: Record<string, string>;
+  isAnalyzingDocuments: boolean;
+  analysisProgress: number;
+  lastAnalysisAt: string | null;
+  analyzedFileIds: string[];
+  analyzedFiles: AnalyzedFileSummary[];
+  formSchema: FormSchemaStatus | null;
+  formPilotStatus: FormPilotStatus;
+
+  // Per-application checklist
+  applicationChecklistItems: ApplicationChecklistItem[];
+  enhancedChecklistItems: EnhancedChecklistItem[];
+  enhancedQualityIssues: EnhancedQualityIssue[];
+  qualityIssues: QualityIssue[];
+
+  // Per-application UI state
+  selectedChecklistItemId: string | null;
+  selectedIssueId: string | null;
+  forwardModalOpen: boolean;
+  forwardModalIssueId: string | null;
+  checklistSectionExpanded: Record<string, boolean>;
+  assessmentReferenceDocIds: string[];
+  sectionReferenceDocIds: Record<string, string[]>;
+  sectionsPendingReanalysis: string[];
+}
+
+// ============================================
+// MatterParty — participants in the matter
+// ============================================
+
+export type PartyRole = 'applicant' | 'sponsor' | 'dependant' | 'representative';
+
+export interface MatterParty {
+  id: string;
+  role: PartyRole;
+  name: string;
+  relationship?: string;  // e.g., "spouse", "child"
+  passport?: PassportInfo;
+  isPrimary?: boolean;     // the main applicant
+  createdAt: string;
+}
+
 // Client Profile (progressively filled from documents)
 export interface ClientProfile {
   passport?: PassportInfo;
@@ -378,7 +472,18 @@ export interface CaseDetailState {
   // Client Profile
   clientProfile: ClientProfile;
 
-  // Visa Type - set at case creation, always has a value after case is created
+  // Facts — Matter-level extracted data points (shared across applications)
+  facts: Fact[];
+
+  // Parties — participants in this matter
+  parties: MatterParty[];
+
+  // Applications — per-visa-application state containers
+  applications: Application[];
+  activeApplicationId: string | null;
+
+  // Visa Type - optionally set at creation, confirmed when starting analysis
+  // NOTE: In multi-app mode, this mirrors the active application's visaType
   selectedVisaType: VisaType | null;
 
   // Checklist
@@ -465,6 +570,7 @@ export interface CaseDetailActions {
   setActiveNav: (nav: CaseDetailNavItem) => void;
   navigateToDocumentGroup: (groupId: string) => void;
   clearHighlightedGroup: () => void;
+  setSelectedVisaType: (visaType: VisaType) => void;
 
   // Case
   setCaseId: (caseId: string) => void;
@@ -480,6 +586,22 @@ export interface CaseDetailActions {
   // Client Profile
   updateClientProfile: (updates: Partial<ClientProfile>) => void;
   setPassportInfo: (passport: PassportInfo) => void;
+
+  // Facts
+  addFact: (fact: Omit<Fact, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateFact: (factId: string, updates: Partial<Pick<Fact, 'value' | 'confidence' | 'provenance'>>) => void;
+  removeFact: (factId: string) => void;
+
+  // Party management
+  addParty: (party: Omit<MatterParty, 'id' | 'createdAt'>) => string;
+  updateParty: (partyId: string, updates: Partial<Pick<MatterParty, 'name' | 'role' | 'relationship' | 'passport'>>) => void;
+  removeParty: (partyId: string) => void;
+
+  // Application management
+  createApplication: (visaType: VisaType, label?: string, applicantPartyId?: string) => string;
+  setActiveApplicationId: (applicationId: string | null) => void;
+  removeApplication: (applicationId: string) => void;
+  addFactsFromPassport: (passport: PassportInfo) => void;
 
   // Checklist
   setChecklistStage: (stage: ChecklistStage) => void;
@@ -630,8 +752,9 @@ export interface CaseDetailActions {
 
   // Initialize case from CreateCaseModal
   // Case Notes and Passport are special documents - auto-confirmed
+  loadDemoScenario: (caseId: string) => void;
   initializeCaseFromCreation: (data: {
-    visaType: VisaType;
+    visaType: VisaType | null;
     passport: PassportInfo;
     caseNotesFileName: string;
     passportFileName: string;

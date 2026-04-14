@@ -25,7 +25,7 @@ interface CreateCaseModalProps {
 }
 
 interface CreateCaseData {
-  visaType: VisaType;
+  visaType: VisaType | null;
   referenceNumber: string;
   advisorId: string;
   assistantId?: string;
@@ -383,10 +383,10 @@ export function CreateCaseModal({
 
   // Handle form submission
   const handleSubmit = () => {
-    if (!caseNotesFile || !passportFile || !passportData || !formData.visaType) return;
+    if (!caseNotesFile || !passportFile || !passportData) return;
 
     onSubmit({
-      visaType: formData.visaType as VisaType,
+      visaType: formData.visaType ? (formData.visaType as VisaType) : null,
       referenceNumber: formData.referenceNumber,
       advisorId: formData.advisorId,
       assistantId: formData.assistantId || undefined,
@@ -413,13 +413,12 @@ export function CreateCaseModal({
     onClose();
   };
 
-  // Form validation - all required fields
+  // Form validation - visa type is now optional
   const isFormValid =
     caseNotesFile !== null &&
     !caseNotesAnalyzing &&
     passportFile !== null &&
-    passportData !== null &&
-    formData.visaType !== "";
+    passportData !== null;
 
   if (!isOpen) return null;
 
@@ -445,7 +444,7 @@ export function CreateCaseModal({
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-stone-100">
           <h2 className="text-lg font-semibold text-stone-900">
-            Create a New Case
+            Create a New Matter
           </h2>
           <button
             onClick={handleClose}
@@ -511,6 +510,7 @@ export function CreateCaseModal({
                 options={visaOptions}
                 placeholder="Select a visa type..."
                 icon={<Globe className="size-4" />}
+                optional
               />
 
               <div>

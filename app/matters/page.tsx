@@ -8,13 +8,14 @@ import { CreateCaseModal } from "@/components/case-hub/CreateCaseModal";
 import { CaseListEmptyState } from "@/components/case-hub/CaseListEmptyState";
 import { useCaseDetailStore } from "@/store/case-detail-store";
 import { VISA_TYPES, CASE_STATUSES, ROUTES } from "@/data/constants";
+import { MOCK_CASES } from "@/data/cases";
 import { formatDate } from "@/lib/utils";
 import Link from "next/link";
 import type { Case, VisaType, PassportInfo } from "@/types";
 
-export default function CasesPage() {
+export default function MattersPage() {
   const router = useRouter();
-  const [cases, setCases] = useState<Case[]>([]);
+  const [cases, setCases] = useState<Case[]>(MOCK_CASES);
   const [settingsCase, setSettingsCase] = useState<Case | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -29,7 +30,7 @@ export default function CasesPage() {
 
   const handleCreateCase = useCallback(
     (data: {
-      visaType: VisaType;
+      visaType: VisaType | null;
       referenceNumber: string;
       advisorId: string;
       assistantId?: string;
@@ -69,13 +70,13 @@ export default function CasesPage() {
       );
 
       // Navigate to the case overview
-      router.push(ROUTES.CASE_DETAIL(newCaseId));
+      router.push(ROUTES.MATTER_DETAIL(newCaseId));
     },
     [router, initializeCaseFromCreation],
   );
 
   const handleDeleteCase = (caseId: string) => {
-    if (confirm("Are you sure you want to delete this case?")) {
+    if (confirm("Are you sure you want to delete this matter?")) {
       setCases(cases.filter((c) => c.id !== caseId));
     }
   };
@@ -97,7 +98,7 @@ export default function CasesPage() {
       {/* Header */}
       <header className="h-14 bg-white border-b border-stone-200 px-6 flex items-center justify-between sticky top-0 z-40">
         <Link
-          href="/cases"
+          href="/matters"
           className="hover:opacity-80 transition-opacity"
           aria-label="Xeni home"
         >
@@ -119,15 +120,15 @@ export default function CasesPage() {
           <div className="px-8 py-4">
             <div className="flex items-center justify-between">
               {/* Left: Title */}
-              <h1 className="text-xl font-semibold text-gray-900">Cases</h1>
+              <h1 className="text-xl font-semibold text-gray-900">Matters</h1>
 
-              {/* Right: New Case Button */}
+              {/* Right: New Matter Button */}
               <button
                 onClick={handleOpenCreateModal}
                 className="flex items-center gap-2 px-4 py-2.5 bg-[#0E4369] hover:bg-[#0B3654] text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
               >
                 <Plus className="w-4 h-4" />
-                New Case
+                New Matter
               </button>
             </div>
           </div>
@@ -180,7 +181,7 @@ interface CaseCardProps {
 function CaseCard({ caseData, onDelete, onOpenSettings }: CaseCardProps) {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const visaConfig = VISA_TYPES[caseData.visaType];
+  const visaConfig = caseData.visaType ? VISA_TYPES[caseData.visaType] : null;
   const statusConfig = CASE_STATUSES[caseData.status];
 
   const statusLabel =
@@ -198,7 +199,7 @@ function CaseCard({ caseData, onDelete, onOpenSettings }: CaseCardProps) {
   }, []);
 
   return (
-    <Link href={ROUTES.CASE_DETAIL(caseData.id)}>
+    <Link href={ROUTES.MATTER_DETAIL(caseData.id)}>
       <div className="group bg-white rounded-2xl border border-gray-100 hover:border-gray-200 hover:shadow-lg hover:shadow-gray-100/50 transition-all duration-300 p-5 min-h-[180px] flex flex-col">
         {/* Top Row: Tags and Menu */}
         <div className="flex items-center justify-between mb-auto">
@@ -206,7 +207,7 @@ function CaseCard({ caseData, onDelete, onOpenSettings }: CaseCardProps) {
             {/* Visa Type Badge */}
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 bg-white text-sm font-medium text-[#475569]">
               <Globe className="w-4 h-4 text-[#64748B]" />
-              {visaConfig.label}
+              {visaConfig ? visaConfig.label : "No visa selected"}
             </span>
             {/* Status Badge */}
             <span className="inline-flex items-center px-3 py-1.5 rounded-full border border-gray-200 bg-white text-sm font-medium text-[#475569]">
@@ -239,7 +240,7 @@ function CaseCard({ caseData, onDelete, onOpenSettings }: CaseCardProps) {
                   className="w-full px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
                 >
                   <Settings className="w-4 h-4 text-[#64748B]" />
-                  Case Settings
+                  Matter Settings
                 </button>
                 <button
                   onClick={(e) => {
@@ -251,7 +252,7 @@ function CaseCard({ caseData, onDelete, onOpenSettings }: CaseCardProps) {
                   className="w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
-                  Delete Case
+                  Delete Matter
                 </button>
               </div>
             )}
@@ -311,7 +312,7 @@ function CaseSettingsModal({
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900">Case Settings</h2>
+          <h2 className="text-lg font-semibold text-gray-900">Matter Settings</h2>
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"

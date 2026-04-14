@@ -30,9 +30,13 @@ import {
   ForwardToClientData,
   LinkedDocument,
   RequiredEvidence,
+  Fact,
+  Application,
+  MatterParty,
 } from "@/types/case-detail";
 import { PassportInfo, VisaType } from "@/types";
 import { parseDocumentPath } from "@/lib/document-path-parser";
+import { DEMO_SCENARIOS } from "@/data/demo-scenarios";
 
 // Old-style document group type (with files embedded) - for legacy data
 interface LegacyDocumentGroup {
@@ -757,6 +761,10 @@ const initialState: CaseDetailState = {
   clientProfile: {
     completeness: 0,
   },
+  facts: [],
+  parties: [],
+  applications: [],
+  activeApplicationId: null,
   selectedVisaType: null,
   checklist: {
     stage: "empty",
@@ -978,6 +986,12 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
         set({ highlightedGroupId: null }, false, "clearHighlightedGroup");
       },
 
+      setSelectedVisaType: (visaType: VisaType) => {
+        set({ selectedVisaType: visaType }, false, "setSelectedVisaType");
+        // Initialize form schema for the selected visa type
+        get().initFormSchema(visaType);
+      },
+
       // Case
       setCaseId: (caseId: string) => {
         set({ caseId }, false, "setCaseId");
@@ -1035,6 +1049,293 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
           },
           false,
           "setPassportInfo",
+        );
+      },
+
+      // Facts — Matter-level extracted data
+      addFact: (fact: Omit<Fact, 'id' | 'createdAt' | 'updatedAt'>) => {
+        const now = new Date().toISOString();
+        const newFact: Fact = {
+          ...fact,
+          id: `fact_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          createdAt: now,
+          updatedAt: now,
+        };
+        set(
+          (state) => ({ facts: [...state.facts, newFact] }),
+          false,
+          "addFact",
+        );
+      },
+
+      updateFact: (factId: string, updates: Partial<Pick<Fact, 'value' | 'confidence' | 'provenance'>>) => {
+        set(
+          (state) => ({
+            facts: state.facts.map((f) =>
+              f.id === factId
+                ? { ...f, ...updates, updatedAt: new Date().toISOString() }
+                : f,
+            ),
+          }),
+          false,
+          "updateFact",
+        );
+      },
+
+      removeFact: (factId: string) => {
+        set(
+          (state) => ({
+            facts: state.facts.filter((f) => f.id !== factId),
+          }),
+          false,
+          "removeFact",
+        );
+      },
+
+      addFactsFromPassport: (passport: PassportInfo) => {
+        const now = new Date().toISOString();
+        const provenance = { sourceType: 'document' as const, fileName: 'Passport' };
+        const confidence = 'extracted' as const;
+        const newFacts: Fact[] = [
+          { type: 'given_names' as const, label: 'Given Names', value: passport.givenNames, confidence, provenance },
+          { type: 'surname' as const, label: 'Surname', value: passport.surname, confidence, provenance },
+          { type: 'full_name' as const, label: 'Full Name', value: `${passport.givenNames} ${passport.surname}`, confidence, provenance },
+          { type: 'date_of_birth' as const, label: 'Date of Birth', value: passport.dateOfBirth, confidence, provenance },
+          { type: 'nationality' as const, label: 'Nationality', value: passport.nationality, confidence, provenance },
+          { type: 'country_of_birth' as const, label: 'Country of Birth', value: passport.countryOfBirth, confidence, provenance },
+          { type: 'sex' as const, label: 'Sex', value: passport.sex, confidence, provenance },
+          { type: 'passport_number' as const, label: 'Passport Number', value: passport.passportNumber, confidence, provenance },
+          { type: 'passport_expiry' as const, label: 'Passport Expiry', value: passport.dateOfExpiry, confidence, provenance },
+          { type: 'passport_issue' as const, label: 'Passport Issue Date', value: passport.dateOfIssue, confidence, provenance },
+        ].map((f) => ({
+          ...f,
+          id: `fact_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          createdAt: now,
+          updatedAt: now,
+        }));
+
+        set(
+          (state) => ({ facts: [...state.facts, ...newFacts] }),
+          false,
+          "addFactsFromPassport",
+        );
+      },
+
+      // Party management
+      addParty: (party: Omit<MatterParty, 'id' | 'createdAt'>) => {
+        const partyId = `party_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const newParty: MatterParty = {
+          ...party,
+          id: partyId,
+          createdAt: new Date().toISOString(),
+        };
+        set(
+          (state) => ({ parties: [...state.parties, newParty] }),
+          false,
+          "addParty",
+        );
+        return partyId;
+      },
+
+      updateParty: (partyId: string, updates: Partial<Pick<MatterParty, 'name' | 'role' | 'relationship' | 'passport'>>) => {
+        set(
+          (state) => ({
+            parties: state.parties.map((p) =>
+              p.id === partyId ? { ...p, ...updates } : p,
+            ),
+          }),
+          false,
+          "updateParty",
+        );
+      },
+
+      removeParty: (partyId: string) => {
+        set(
+          (state) => ({
+            parties: state.parties.filter((p) => p.id !== partyId),
+          }),
+          false,
+          "removeParty",
+        );
+      },
+
+      // Application management
+      createApplication: (visaType: VisaType, label?: string, applicantPartyId?: string) => {
+        const appId = `app_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const newApp: Application = {
+          id: appId,
+          visaType,
+          label: label || undefined,
+          applicantPartyId,
+          status: 'draft',
+          createdAt: new Date().toISOString(),
+          applicationPhase: "analyzing",
+          questionnaireAnswers: {},
+          isAnalyzingDocuments: false,
+          analysisProgress: 0,
+          lastAnalysisAt: null,
+          analyzedFileIds: [],
+          analyzedFiles: [],
+          formSchema: null,
+          formPilotStatus: { totalSessions: 0, lastRunAt: null, lastRunStatus: null },
+          applicationChecklistItems: [],
+          enhancedChecklistItems: [],
+          enhancedQualityIssues: [],
+          qualityIssues: [],
+          selectedChecklistItemId: null,
+          selectedIssueId: null,
+          forwardModalOpen: false,
+          forwardModalIssueId: null,
+          checklistSectionExpanded: {},
+          assessmentReferenceDocIds: [],
+          sectionReferenceDocIds: {},
+          sectionsPendingReanalysis: [],
+        };
+
+        set(
+          (state) => ({
+            applications: [...state.applications, newApp],
+            activeApplicationId: appId,
+            // Sync root-level fields to the new active application
+            selectedVisaType: visaType,
+            questionnaireAnswers: {},
+            applicationPhase: "analyzing" as ApplicationPhase,
+            isAnalyzingDocuments: false,
+            analysisProgress: 0,
+            lastAnalysisAt: null,
+            analyzedFileIds: [],
+            analyzedFiles: [],
+            formSchema: null,
+            enhancedChecklistItems: [],
+            enhancedQualityIssues: [],
+            assessmentReferenceDocIds: [],
+            sectionReferenceDocIds: {},
+            sectionsPendingReanalysis: [],
+          }),
+          false,
+          "createApplication",
+        );
+
+        // Initialize form schema for the new application
+        get().initFormSchema(visaType);
+
+        return appId;
+      },
+
+      setActiveApplicationId: (applicationId: string | null) => {
+        const state = get();
+        const app = state.applications.find((a) => a.id === applicationId);
+
+        if (!app && applicationId !== null) return;
+
+        // Save current app state before switching
+        if (state.activeApplicationId) {
+          const currentApp = state.applications.find(
+            (a) => a.id === state.activeApplicationId,
+          );
+          if (currentApp) {
+            // Snapshot root-level per-app state back into the current application
+            const updatedApps = state.applications.map((a) =>
+              a.id === state.activeApplicationId
+                ? {
+                    ...a,
+                    questionnaireAnswers: state.questionnaireAnswers,
+                    applicationPhase: state.applicationPhase,
+                    enhancedChecklistItems: state.enhancedChecklistItems,
+                    enhancedQualityIssues: state.enhancedQualityIssues,
+                    isAnalyzingDocuments: state.isAnalyzingDocuments,
+                    analysisProgress: state.analysisProgress,
+                    lastAnalysisAt: state.lastAnalysisAt,
+                    analyzedFileIds: state.analyzedFileIds,
+                    analyzedFiles: state.analyzedFiles,
+                    formSchema: state.formSchema,
+                    assessmentReferenceDocIds: state.assessmentReferenceDocIds,
+                    sectionReferenceDocIds: state.sectionReferenceDocIds,
+                    sectionsPendingReanalysis: state.sectionsPendingReanalysis,
+                  }
+                : a,
+            );
+
+            if (app) {
+              // Restore new app state to root-level fields
+              set(
+                {
+                  applications: updatedApps,
+                  activeApplicationId: applicationId,
+                  selectedVisaType: app.visaType,
+                  questionnaireAnswers: app.questionnaireAnswers,
+                  applicationPhase: app.applicationPhase,
+                  enhancedChecklistItems: app.enhancedChecklistItems,
+                  enhancedQualityIssues: app.enhancedQualityIssues,
+                  isAnalyzingDocuments: app.isAnalyzingDocuments,
+                  analysisProgress: app.analysisProgress,
+                  lastAnalysisAt: app.lastAnalysisAt,
+                  analyzedFileIds: app.analyzedFileIds,
+                  analyzedFiles: app.analyzedFiles,
+                  formSchema: app.formSchema,
+                  assessmentReferenceDocIds: app.assessmentReferenceDocIds,
+                  sectionReferenceDocIds: app.sectionReferenceDocIds,
+                  sectionsPendingReanalysis: app.sectionsPendingReanalysis,
+                },
+                false,
+                "setActiveApplicationId",
+              );
+            } else {
+              set(
+                { applications: updatedApps, activeApplicationId: null },
+                false,
+                "setActiveApplicationId",
+              );
+            }
+            return;
+          }
+        }
+
+        // No previous active app — just restore new app state
+        if (app) {
+          set(
+            {
+              activeApplicationId: applicationId,
+              selectedVisaType: app.visaType,
+              questionnaireAnswers: app.questionnaireAnswers,
+              applicationPhase: app.applicationPhase,
+              enhancedChecklistItems: app.enhancedChecklistItems,
+              enhancedQualityIssues: app.enhancedQualityIssues,
+              isAnalyzingDocuments: app.isAnalyzingDocuments,
+              analysisProgress: app.analysisProgress,
+              lastAnalysisAt: app.lastAnalysisAt,
+              analyzedFileIds: app.analyzedFileIds,
+              analyzedFiles: app.analyzedFiles,
+              formSchema: app.formSchema,
+              assessmentReferenceDocIds: app.assessmentReferenceDocIds,
+              sectionReferenceDocIds: app.sectionReferenceDocIds,
+              sectionsPendingReanalysis: app.sectionsPendingReanalysis,
+            },
+            false,
+            "setActiveApplicationId",
+          );
+        } else {
+          set({ activeApplicationId: null }, false, "setActiveApplicationId");
+        }
+      },
+
+      removeApplication: (applicationId: string) => {
+        set(
+          (state) => {
+            const filtered = state.applications.filter(
+              (a) => a.id !== applicationId,
+            );
+            const newActiveId =
+              state.activeApplicationId === applicationId
+                ? filtered[0]?.id ?? null
+                : state.activeApplicationId;
+            return {
+              applications: filtered,
+              activeApplicationId: newActiveId,
+            };
+          },
+          false,
+          "removeApplication",
         );
       },
 
@@ -2919,6 +3220,19 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
               "Relationship evidence",
             ],
           },
+          "au-partner": {
+            schemaName: "Partner Visa (Australia 820/801)",
+            schemaVersion: "2024.1",
+            totalFields: 58,
+            emptyRequiredFields: [
+              "Relationship details",
+              "Sponsor details",
+              "Cohabitation history",
+              "Financial aspects",
+              "Social aspects",
+              "Nature of commitment",
+            ],
+          },
         };
 
         const config = schemaConfigs[visaType];
@@ -4656,11 +4970,50 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
         );
       },
 
+      // Load a pre-built demo scenario into the store (for reviewing UI states)
+      loadDemoScenario: (caseId: string) => {
+        const scenario = DEMO_SCENARIOS[caseId];
+        if (!scenario) return;
+
+        // Build uploadedFilePreviews from allFiles + documentGroups
+        const previews = syncFilePreviewsFromState(scenario.allFiles, scenario.documentGroups);
+
+        // Clear sessionStorage to prevent stale persisted state from overriding
+        sessionStorage.removeItem("xeni-case-detail");
+
+        set(
+          {
+            activeNav: "overview",
+            caseNotesSummary: scenario.caseNotesSummary,
+            clientProfile: scenario.clientProfile,
+            allFiles: scenario.allFiles,
+            documentGroups: scenario.documentGroups,
+            uploadedFilePreviews: previews,
+            facts: scenario.facts,
+            parties: scenario.parties,
+            applications: scenario.applications,
+            activeApplicationId: scenario.activeApplicationId,
+            selectedVisaType: scenario.selectedVisaType,
+            applicationPhase: scenario.applicationPhase,
+            questionnaireAnswers: scenario.questionnaireAnswers,
+            enhancedChecklistItems: scenario.enhancedChecklistItems,
+            enhancedQualityIssues: scenario.enhancedQualityIssues,
+            lastAnalysisAt: scenario.lastAnalysisAt,
+            // Reset transient state
+            isAnalyzingDocuments: false,
+            analysisProgress: 0,
+            highlightedGroupId: null,
+          },
+          false,
+          "loadDemoScenario",
+        );
+      },
+
       // Initialize case from CreateCaseModal data
       // Passport is parsed immediately at case creation (not dependent on analysis)
       // Case Notes is auto-confirmed, Passport requires confirm review
       initializeCaseFromCreation: (data: {
-        visaType: VisaType;
+        visaType: VisaType | null;
         passport: PassportInfo;
         caseNotesFileName: string;
         passportFileName: string;
@@ -4754,7 +5107,7 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
           {
             // Navigation - land on overview page
             activeNav: "overview",
-            selectedVisaType: data.visaType,
+            selectedVisaType: data.visaType ?? null,
             clientProfile: profileWithPassport,
             caseReference: data.referenceNumber || "REF-2024-001",
             caseNotesSummary: mockCaseNotesSummary,
@@ -4777,8 +5130,21 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
           "initializeCaseFromCreation"
         );
 
-        // Initialize form schema for the selected visa type
-        get().initFormSchema(data.visaType);
+        // Generate Facts from passport data
+        get().addFactsFromPassport(data.passport);
+
+        // Auto-create primary applicant party from passport
+        get().addParty({
+          role: 'applicant',
+          name: `${data.passport.givenNames} ${data.passport.surname}`,
+          passport: data.passport,
+          isPrimary: true,
+        });
+
+        // Initialize form schema for the selected visa type (if provided)
+        if (data.visaType) {
+          get().initFormSchema(data.visaType);
+        }
 
         // Evolve checklist based on new data
         get().evolveChecklist();
@@ -4906,6 +5272,14 @@ export const useCaseNotesSummary = () =>
   useCaseDetailStore((state) => state.caseNotesSummary);
 export const useSelectedVisaType = () =>
   useCaseDetailStore((state) => state.selectedVisaType);
+export const useFacts = () =>
+  useCaseDetailStore((state) => state.facts);
+export const useParties = () =>
+  useCaseDetailStore((state) => state.parties);
+export const useApplications = () =>
+  useCaseDetailStore((state) => state.applications);
+export const useActiveApplicationId = () =>
+  useCaseDetailStore((state) => state.activeApplicationId);
 export const useChecklistStage = () =>
   useCaseDetailStore((state) => state.checklist.stage);
 // Returns document groups with files resolved from allFiles (backward compatible)

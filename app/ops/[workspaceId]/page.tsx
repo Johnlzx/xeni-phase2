@@ -105,7 +105,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
       {/* Header */}
       <header className="h-14 bg-white border-b border-stone-200 px-6 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-2">
-          <Link href="/cases" className="hover:opacity-80 transition-opacity" aria-label="Xeni home">
+          <Link href="/matters" className="hover:opacity-80 transition-opacity" aria-label="Xeni home">
             <XeniLogo size="md" />
           </Link>
           <span className="text-stone-300 text-sm">/</span>

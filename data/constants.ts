@@ -22,6 +22,11 @@ export const VISA_TYPES: Record<VisaType, { label: string; description: string; 
     description: 'For partners or spouses of British citizens applying from outside the UK',
     color: '#F59E0B',
   },
+  'au-partner': {
+    label: 'Partner Visa (Australia, subclass 820/801)',
+    description: 'Onshore partner visa for Australia — temporary (820) and permanent (801) stages',
+    color: '#14B8A6',
+  },
 };
 
 // Case status configuration
@@ -51,8 +56,9 @@ export const CASE_STATUSES: Record<CaseStatus, { label: string; color: string }>
 // Application routes
 export const ROUTES = {
   HOME: '/',
-  CASES: '/cases',
-  CASE_DETAIL: (caseId: string) => `/cases/${caseId}`,
+  MATTERS: '/matters',
+  MATTER_DETAIL: (matterId: string) => `/matters/${matterId}`,
+  SETTINGS: '/settings',
   OPS: '/ops',
   OPS_WORKSPACE: (workspaceId: string) => `/ops/${workspaceId}`,
 };

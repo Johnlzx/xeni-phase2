@@ -11,12 +11,21 @@ interface CaseDetailLayoutProps {
 
 export function CaseDetailLayout({ caseId }: CaseDetailLayoutProps) {
   const setCaseId = useCaseDetailStore((state) => state.setCaseId);
+  const loadDemoScenario = useCaseDetailStore((state) => state.loadDemoScenario);
   const contentRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(104);
 
   useEffect(() => {
+    // Clear persisted state before loading demo scenario to avoid stale data
+    if (caseId.startsWith("case-")) {
+      sessionStorage.removeItem("xeni-case-detail");
+    }
     setCaseId(caseId);
-  }, [caseId, setCaseId]);
+    // Load demo scenario data for pre-built mock cases
+    if (caseId.startsWith("case-")) {
+      loadDemoScenario(caseId);
+    }
+  }, [caseId, setCaseId, loadDemoScenario]);
 
   // Update CSS variable when header height changes
   useEffect(() => {

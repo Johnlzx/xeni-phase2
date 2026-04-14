@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useDrag, useDrop, useDragLayer } from "react-dnd";
 import { getEmptyImage } from "react-dnd-html5-backend";
 import { motion, AnimatePresence } from "motion/react";
@@ -32,6 +32,7 @@ import {
   MoreVertical,
   RefreshCw,
   Mail,
+  ClipboardList,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -85,8 +86,17 @@ import {
 import {
   DOCUMENT_CATEGORY_SUGGESTIONS,
   DOCUMENT_CATEGORY_GROUPS,
+  CATEGORY_GROUP_ORDER,
+  getCategoryGroupForTag,
 } from "@/data/document-categories";
-import type { DocumentGroup, DocumentFile } from "@/types/case-detail";
+import {
+  getDocumentChecklistForVisa,
+  countChecklistItems,
+  normalizeChecklistTag,
+  type DocumentChecklistSection,
+  type DocumentChecklistItem,
+} from "@/data/document-checklists";
+import type { DocumentGroup, DocumentFile, Application, MatterParty } from "@/types/case-detail";
 
 const ItemTypes = {
   PAGE: "page",
@@ -128,9 +138,576 @@ const PROCESSING_STAGES = [
   { key: "classifying", label: "Classifying...", duration: 900 },
 ] as const;
 
+// ============================================================================
+// CHECKLIST STATUS COMPUTATION
+// For each item in the visa's document checklist, determine whether at least
+// one DocumentGroup (with files) matches on normalized tag. Pure — runs on
+// every render but memoized over [sections, groups] at the call site.
+// ============================================================================
+type ChecklistItemStatusEntry = {
+  status: "complete" | "pending";
+  matchedGroupIds: string[];
+};
+
+function computeChecklistStatus(
+  sections: DocumentChecklistSection[] | undefined,
+  groups: DocumentGroup[],
+): Map<string, ChecklistItemStatusEntry> {
+  const result = new Map<string, ChecklistItemStatusEntry>();
+  if (!sections) return result;
+
+  // Build an index: normalized tag → groupIds that have at least one live file.
+  const groupIndex = new Map<string, string[]>();
+  for (const g of groups) {
+    if (g.id === "unclassified") continue;
+    const liveFiles = (g.files ?? []).filter((f) => !f.isRemoved);
+    if (liveFiles.length === 0) continue;
+    const key = normalizeChecklistTag(g.tag);
+    const arr = groupIndex.get(key) ?? [];
+    arr.push(g.id);
+    groupIndex.set(key, arr);
+  }
+
+  for (const section of sections) {
+    for (const item of section.items) {
+      const matchedGroupIds: string[] = [];
+      for (const tag of item.matchTags) {
+        const gids = groupIndex.get(normalizeChecklistTag(tag));
+        if (gids) {
+          for (const gid of gids) {
+            if (!matchedGroupIds.includes(gid)) matchedGroupIds.push(gid);
+          }
+        }
+      }
+      result.set(item.id, {
+        status: matchedGroupIds.length > 0 ? "complete" : "pending",
+        matchedGroupIds,
+      });
+    }
+  }
+  return result;
+}
+
 
 // ============================================================================
-// SIDEBAR - macOS-style collapsible sidebar for unclassified pages
+// CHECKLIST SECTION - Renders the per-visa document checklist inside the sidebar
+// ============================================================================
+const ChecklistItemRow = ({
+  item,
+  entry,
+  onNavigate,
+}: {
+  item: DocumentChecklistItem;
+  entry: ChecklistItemStatusEntry | undefined;
+  onNavigate: (groupId: string) => void;
+}) => {
+  const isComplete = entry?.status === "complete";
+  const matchCount = entry?.matchedGroupIds.length ?? 0;
+
+  const handleClick = () => {
+    if (!isComplete || !entry) return;
+    onNavigate(entry.matchedGroupIds[0]);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={!isComplete}
+      className={cn(
+        "w-full flex items-start gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
+        isComplete
+          ? "hover:bg-emerald-50/60 cursor-pointer"
+          : "cursor-default",
+      )}
+    >
+      {/* Status dot */}
+      <span
+        className={cn(
+          "mt-[5px] size-2 rounded-full shrink-0 transition-colors",
+          isComplete
+            ? "bg-emerald-500"
+            : "border border-stone-300 bg-white",
+        )}
+        aria-hidden
+      />
+      {/* Label + description */}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1">
+          <span
+            className={cn(
+              "text-[11px] leading-tight truncate",
+              isComplete
+                ? "text-stone-700 font-medium"
+                : "text-stone-500",
+            )}
+          >
+            {item.label}
+          </span>
+          {matchCount > 1 && (
+            <span className="text-[9px] text-emerald-600 tabular-nums shrink-0">
+              ({matchCount})
+            </span>
+          )}
+        </div>
+        {item.description && (
+          <p
+            className={cn(
+              "text-[10px] leading-tight mt-0.5 line-clamp-2",
+              isComplete ? "text-stone-400" : "text-stone-400/80",
+            )}
+          >
+            {item.description}
+          </p>
+        )}
+      </div>
+    </button>
+  );
+};
+
+const ChecklistSection = ({
+  sections,
+  statusMap,
+  onNavigate,
+}: {
+  sections: DocumentChecklistSection[];
+  statusMap: Map<string, ChecklistItemStatusEntry>;
+  onNavigate: (groupId: string) => void;
+}) => {
+  return (
+    <div className="flex-shrink-0 max-h-[50%] overflow-y-auto scrollbar-hide px-2 py-2">
+      <div className="space-y-3">
+        {sections.map((section) => {
+          const completedCount = section.items.reduce((acc, item) => {
+            return acc + (statusMap.get(item.id)?.status === "complete" ? 1 : 0);
+          }, 0);
+          return (
+            <div key={section.id} className="space-y-0.5">
+              {/* Section header */}
+              <div className="flex items-center justify-between px-2 pb-1">
+                <span className="text-[10px] uppercase tracking-wider font-semibold text-stone-400">
+                  {section.title}
+                </span>
+                <span className="text-[10px] tabular-nums text-stone-400">
+                  {completedCount}/{section.items.length}
+                </span>
+              </div>
+              {/* Items */}
+              <div className="space-y-0.5">
+                {section.items.map((item) => (
+                  <ChecklistItemRow
+                    key={item.id}
+                    item={item}
+                    entry={statusMap.get(item.id)}
+                    onNavigate={onNavigate}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// APPLICATION DOCUMENT CHECKLIST — per-app evidence progress in sidebar
+// ============================================================================
+
+import { getVisaConfig } from "../overview/ApplicationCard/VisaTypeDialog";
+
+// Collapsible per-party evidence section
+const PartyChecklistSection = ({
+  app,
+  party,
+  defaultExpanded = true,
+}: {
+  app: Application;
+  party: MatterParty | undefined;
+  defaultExpanded?: boolean;
+}) => {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const visaConfig = getVisaConfig(app.visaType);
+
+  // Collect unique evidence items
+  const evidenceItems: { id: string; name: string; isUploaded: boolean; linkedFileName?: string }[] = [];
+  const seenIds = new Set<string>();
+  for (const item of app.enhancedChecklistItems) {
+    for (const ev of (item.requiredEvidence ?? [])) {
+      if (!seenIds.has(ev.id)) {
+        seenIds.add(ev.id);
+        evidenceItems.push({
+          id: ev.id,
+          name: ev.name,
+          isUploaded: ev.isUploaded,
+          linkedFileName: ev.linkedFileName,
+        });
+      }
+    }
+  }
+
+  const uploadedCount = evidenceItems.filter((e) => e.isUploaded).length;
+  const totalCount = evidenceItems.length;
+  const hasNoChecklist = app.enhancedChecklistItems.length === 0;
+
+  const partyName = party?.name || app.label || "Application";
+  const partyRole = party ? getPartyRoleLabel(party) : undefined;
+
+  // Progress fraction for the thin bar
+  const progressPct = totalCount > 0 ? (uploadedCount / totalCount) * 100 : 0;
+
+  return (
+    <div className="rounded-lg border border-stone-100 overflow-hidden">
+      {/* Collapsible header */}
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="w-full flex items-center gap-2 px-2.5 py-2 text-left hover:bg-stone-50/80 transition-colors"
+      >
+        <ChevronDown
+          size={12}
+          className={cn(
+            "shrink-0 text-stone-400 transition-transform duration-200",
+            !isExpanded && "-rotate-90",
+          )}
+        />
+        {visaConfig && (
+          <div className={cn("size-5 rounded flex items-center justify-center shrink-0", visaConfig.bgColor)}>
+            <visaConfig.icon size={10} className={visaConfig.color} />
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="text-[11px] font-semibold text-stone-800 truncate">
+            {partyName}
+          </div>
+          {partyRole && (
+            <div className="text-[10px] text-stone-400 truncate">{partyRole}</div>
+          )}
+        </div>
+        {totalCount > 0 && (
+          <span className={cn(
+            "text-[10px] tabular-nums shrink-0 font-medium",
+            uploadedCount === totalCount ? "text-emerald-600" : "text-stone-400",
+          )}>
+            {uploadedCount}/{totalCount}
+          </span>
+        )}
+      </button>
+
+      {/* Progress bar — always visible, even collapsed */}
+      {totalCount > 0 && (
+        <div className="h-[2px] bg-stone-100">
+          <div
+            className={cn(
+              "h-full transition-all duration-300",
+              uploadedCount === totalCount ? "bg-emerald-500" : "bg-[#0E4268]",
+            )}
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      )}
+
+      {/* Expanded content */}
+      {isExpanded && (
+        <div className="px-1 py-1">
+          {hasNoChecklist ? (
+            <div className="px-2 py-3 text-center">
+              <p className="text-[10px] text-stone-400">
+                Complete assessment to generate checklist
+              </p>
+            </div>
+          ) : totalCount > 0 ? (
+            <div className="space-y-px">
+              {evidenceItems.map((ev) => (
+                <div
+                  key={ev.id}
+                  className={cn(
+                    "flex items-start gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
+                    ev.isUploaded && "hover:bg-emerald-50/60 cursor-pointer",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "mt-[4px] size-[7px] rounded-full shrink-0 transition-colors",
+                      ev.isUploaded
+                        ? "bg-emerald-500"
+                        : "border border-stone-300 bg-white",
+                    )}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span
+                      className={cn(
+                        "text-[11px] leading-tight block",
+                        ev.isUploaded
+                          ? "text-stone-700 font-medium"
+                          : "text-stone-500",
+                      )}
+                    >
+                      {ev.name}
+                    </span>
+                    {ev.isUploaded && ev.linkedFileName && (
+                      <p className="text-[9px] text-stone-400 truncate mt-0.5">
+                        {ev.linkedFileName}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="px-2 py-3 text-center">
+              <p className="text-[10px] text-stone-400">
+                No evidence requirements yet
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Collect all missing evidence across all applications
+function collectMissingEvidence(applications: Application[], parties: MatterParty[]) {
+  const result: { partyName: string; role: string; items: string[] }[] = [];
+  for (const app of applications) {
+    const party = parties.find((p) => p.id === app.applicantPartyId);
+    const missing: string[] = [];
+    const seen = new Set<string>();
+    for (const item of app.enhancedChecklistItems) {
+      for (const ev of (item.requiredEvidence ?? [])) {
+        if (!ev.isUploaded && !seen.has(ev.id)) {
+          seen.add(ev.id);
+          missing.push(ev.name);
+        }
+      }
+    }
+    if (missing.length > 0) {
+      result.push({
+        partyName: party?.name || app.label || "Applicant",
+        role: party ? getPartyRoleLabel(party) : "",
+        items: missing,
+      });
+    }
+  }
+  return result;
+}
+
+// Draft email modal for requesting missing documents
+const RequestDocumentsModal = ({
+  open,
+  onClose,
+  applications,
+  parties,
+}: {
+  open: boolean;
+  onClose: () => void;
+  applications: Application[];
+  parties: MatterParty[];
+}) => {
+  const clientProfile = useCaseDetailStore((state) => state.clientProfile);
+  const caseReference = useCaseDetailStore((state) => state.caseReference);
+  const caseTeam = useCaseDetailStore((state) => state.caseTeam);
+  const missingByParty = useMemo(
+    () => collectMissingEvidence(applications, parties),
+    [applications, parties],
+  );
+  const totalMissing = missingByParty.reduce((s, p) => s + p.items.length, 0);
+
+  const primaryParty = parties.find((p) => p.isPrimary);
+  const recipientName = primaryParty?.name || clientProfile?.passport
+    ? `${clientProfile.passport?.givenNames} ${clientProfile.passport?.surname}`
+    : "Client";
+  const recipientEmail = clientProfile?.contactInfo?.email || "";
+
+  const emailBody = useMemo(() => {
+    const lines: string[] = [];
+    lines.push(`Dear ${recipientName},`);
+    lines.push("");
+    lines.push(`Re: ${caseReference} — Outstanding Documents`);
+    lines.push("");
+    lines.push("We are writing to request the following documents which are still required to progress your application:");
+    lines.push("");
+
+    for (const group of missingByParty) {
+      if (missingByParty.length > 1) {
+        lines.push(`For ${group.partyName} (${group.role}):`);
+      }
+      for (const item of group.items) {
+        lines.push(`  - ${item}`);
+      }
+      lines.push("");
+    }
+
+    lines.push("Please provide these documents at your earliest convenience. You can upload them directly through the secure portal or reply to this email with the files attached.");
+    lines.push("");
+    lines.push("If you have any questions about what is required, please do not hesitate to contact us.");
+    lines.push("");
+    lines.push("Kind regards,");
+    const senderName = caseTeam?.lawyer?.name || "Your Case Handler";
+    lines.push(senderName);
+    lines.push("Anderson & Partners Immigration");
+    return lines.join("\n");
+  }, [recipientName, caseReference, missingByParty, caseTeam]);
+
+  const [copied, setCopied] = useState(false);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-zinc-950/40" onClick={onClose} />
+      <div className="relative w-full max-w-lg bg-white rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[80vh]">
+        {/* Header */}
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-stone-100">
+          <div>
+            <h3 className="text-sm font-semibold text-stone-900">Request Missing Documents</h3>
+            <p className="text-xs text-stone-500 mt-0.5">
+              {totalMissing} document{totalMissing !== 1 ? "s" : ""} outstanding
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100 transition-colors"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Email fields */}
+        <div className="shrink-0 px-5 py-3 border-b border-stone-100 space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium text-stone-400 w-8">To</span>
+            <div className="flex-1 text-xs text-stone-700 bg-stone-50 rounded px-2.5 py-1.5 border border-stone-200">
+              {recipientEmail || "client@email.com"}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium text-stone-400 w-8">Subj</span>
+            <div className="flex-1 text-xs text-stone-700 bg-stone-50 rounded px-2.5 py-1.5 border border-stone-200">
+              {caseReference} — Outstanding Documents Required
+            </div>
+          </div>
+        </div>
+
+        {/* Email body */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 min-h-0">
+          <pre className="text-xs text-stone-700 leading-relaxed whitespace-pre-wrap font-sans">
+            {emailBody}
+          </pre>
+        </div>
+
+        {/* Footer */}
+        <div className="shrink-0 flex items-center justify-between px-5 py-3 border-t border-stone-100 bg-stone-50/50">
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(emailBody);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+              toast.success("Copied to clipboard");
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-stone-600 hover:bg-stone-100 rounded-md transition-colors"
+          >
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            {copied ? "Copied" : "Copy text"}
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onClose}
+              className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-md transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => {
+                toast.success("Email sent", { description: `Document request sent to ${recipientEmail || "client"}` });
+                onClose();
+              }}
+              className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium bg-[#0E4268] text-white rounded-md hover:bg-[#0a3555] transition-colors"
+            >
+              <Mail size={13} />
+              Send Email
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ApplicationDocumentChecklist = ({
+  applications,
+  parties,
+  allGroups,
+  onNavigate,
+}: {
+  applications: Application[];
+  parties: MatterParty[];
+  allGroups: DocumentGroup[];
+  onNavigate: (groupId: string) => void;
+}) => {
+  const [showRequestModal, setShowRequestModal] = useState(false);
+
+  // Count total missing across all apps
+  const totalMissing = useMemo(() => {
+    let count = 0;
+    const seen = new Set<string>();
+    for (const app of applications) {
+      for (const item of app.enhancedChecklistItems) {
+        for (const ev of (item.requiredEvidence ?? [])) {
+          if (!ev.isUploaded && !seen.has(ev.id)) {
+            seen.add(ev.id);
+            count++;
+          }
+        }
+      }
+    }
+    return count;
+  }, [applications]);
+
+  return (
+    <>
+      <div className="flex flex-col h-full">
+        <div className="flex-1 space-y-2">
+          {applications.map((app, idx) => {
+            const party = parties.find((p) => p.id === app.applicantPartyId);
+            return (
+              <PartyChecklistSection
+                key={app.id}
+                app={app}
+                party={party}
+                defaultExpanded={idx === 0}
+              />
+            );
+          })}
+        </div>
+
+        {/* Request missing documents button */}
+        {totalMissing > 0 && (
+          <div className="shrink-0 pt-3 mt-2 border-t border-stone-100">
+            <button
+              onClick={() => setShowRequestModal(true)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] font-medium text-[#0E4268] bg-[#0E4268]/5 hover:bg-[#0E4268]/10 rounded-lg transition-colors"
+            >
+              <Mail size={13} />
+              Request {totalMissing} Missing Document{totalMissing !== 1 ? "s" : ""}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <RequestDocumentsModal
+        open={showRequestModal}
+        onClose={() => setShowRequestModal(false)}
+        applications={applications}
+        parties={parties}
+      />
+    </>
+  );
+};
+
+// ============================================================================
+// SIDEBAR - macOS-style collapsible sidebar for unclassified pages + checklist
 // ============================================================================
 const Sidebar = ({
   unclassifiedFiles,
@@ -156,8 +733,42 @@ const Sidebar = ({
   const uploadFolder = useCaseDetailStore((state) => state.uploadFolder);
   const caseId = useCaseDetailStore((state) => state.caseId);
   const simulateEmailForward = useCaseDetailStore((state) => state.simulateEmailForward);
+  const selectedVisaType = useCaseDetailStore((state) => state.selectedVisaType);
+  const navigateToDocumentGroup = useCaseDetailStore((state) => state.navigateToDocumentGroup);
   const [emailCopied, setEmailCopied] = useState(false);
   const forwardingAddress = `case-${caseId || "unknown"}@inbox.xeni.app`;
+
+  // Per-visa document checklist (only AU Partner has one in v1).
+  const checklistSections = useMemo(
+    () => getDocumentChecklistForVisa(selectedVisaType),
+    [selectedVisaType],
+  );
+  const checklistStatus = useMemo(
+    () => computeChecklistStatus(checklistSections, allGroups),
+    [checklistSections, allGroups],
+  );
+  const hasChecklist = !!checklistSections && checklistSections.length > 0;
+  const checklistTotal = countChecklistItems(checklistSections);
+  const checklistCompleted = useMemo(() => {
+    if (!checklistSections) return 0;
+    let n = 0;
+    for (const section of checklistSections) {
+      for (const item of section.items) {
+        if (checklistStatus.get(item.id)?.status === "complete") n += 1;
+      }
+    }
+    return n;
+  }, [checklistSections, checklistStatus]);
+
+  // Applications for per-app checklist in sidebar
+  const applications = useCaseDetailStore((state) => state.applications);
+  const parties = useCaseDetailStore((state) => state.parties);
+  const hasApplications = applications.length > 0;
+
+  // Tab state for sidebar: "checklist" or "inbox"
+  const [sidebarTab, setSidebarTab] = useState<"checklist" | "inbox">(
+    hasApplications ? "checklist" : "inbox"
+  );
 
   const isProcessing = processingStage !== null;
 
@@ -322,19 +933,40 @@ const Sidebar = ({
         }}
       >
         <div className="flex flex-col rounded-2xl bg-white border border-stone-200 shadow-sm overflow-hidden">
-          {/* Expand button with subtle dot indicator */}
+          {/* Checklist icon — expand to checklist tab */}
+          {hasApplications && (
+            <button
+              onClick={() => {
+                setSidebarTab("checklist");
+                onToggleCollapse();
+              }}
+              className={cn(
+                "relative size-11 flex items-center justify-center transition-colors",
+                "text-stone-400 hover:text-[#0E4268] hover:bg-stone-50",
+              )}
+              aria-label="Open document checklist"
+              title="Document Checklist"
+            >
+              <ClipboardList size={18} />
+            </button>
+          )}
+
+          {/* Inbox icon — expand to inbox tab */}
           <button
-            onClick={onToggleCollapse}
+            onClick={() => {
+              setSidebarTab("inbox");
+              onToggleCollapse();
+            }}
             className={cn(
               "relative size-11 flex items-center justify-center transition-colors",
               hasFiles
                 ? "text-stone-600 hover:text-stone-800 hover:bg-stone-50"
                 : "text-stone-400 hover:text-stone-600 hover:bg-stone-50",
             )}
-            aria-label="Expand sidebar"
+            aria-label="Open inbox"
+            title="Inbox"
           >
             <Inbox size={18} />
-            {/* Subtle dot indicator - just shows presence, not count */}
             {hasFiles && (
               <span className="absolute top-2 right-2 size-2 rounded-full bg-amber-400" />
             )}
@@ -416,50 +1048,192 @@ const Sidebar = ({
         "fixed z-30 w-64 flex flex-col rounded-xl border shadow-sm overflow-hidden transition-all duration-200 ease-out",
         isAnyDragOver
           ? "bg-[#0E4268]/5 border-[#0E4268]"
-          : "bg-white/80 backdrop-blur-sm border-stone-200",
+          : "bg-white border-stone-200",
       )}
     >
-      {/* Sidebar Header */}
-      <div className="h-10 px-3 flex items-center justify-between border-b border-stone-100 shrink-0">
-        <span className="text-xs font-medium text-stone-600">
-          Unclassified
-          {unclassifiedFiles.length > 0 && ` (${unclassifiedFiles.length})`}
-        </span>
+      {/* Sidebar Header — tab bar when applications exist, simple label otherwise */}
+      <div className="h-10 px-2 flex items-center justify-between border-b border-stone-100 shrink-0">
+        {hasApplications ? (
+          /* Tab bar */
+          <div className="flex items-center gap-0.5 flex-1 min-w-0">
+            <button
+              onClick={() => setSidebarTab("checklist")}
+              className={cn(
+                "px-2 py-1 text-[11px] font-medium rounded-md transition-colors",
+                sidebarTab === "checklist"
+                  ? "bg-stone-100 text-stone-800"
+                  : "text-stone-500 hover:text-stone-700",
+              )}
+            >
+              Checklist
+            </button>
+            <button
+              onClick={() => setSidebarTab("inbox")}
+              className={cn(
+                "px-2 py-1 text-[11px] font-medium rounded-md transition-colors flex items-center gap-1",
+                sidebarTab === "inbox"
+                  ? "bg-stone-100 text-stone-800"
+                  : "text-stone-500 hover:text-stone-700",
+              )}
+            >
+              Inbox
+              {unclassifiedFiles.length > 0 && (
+                <span className={cn(
+                  "min-w-[16px] h-4 px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums",
+                  sidebarTab === "inbox"
+                    ? "bg-stone-300 text-stone-700"
+                    : "bg-amber-100 text-amber-700",
+                )}>
+                  {unclassifiedFiles.length}
+                </span>
+              )}
+            </button>
+          </div>
+        ) : (
+          <span className="text-xs font-medium text-stone-600">
+            Inbox
+            {unclassifiedFiles.length > 0 && ` (${unclassifiedFiles.length})`}
+          </span>
+        )}
         <button
           onClick={onToggleCollapse}
-          className="p-1 rounded hover:bg-stone-100 transition-colors"
+          className="p-1 rounded hover:bg-stone-100 transition-colors shrink-0"
           aria-label="Collapse sidebar"
         >
           <ChevronLeft size={14} className="text-stone-400" />
         </button>
       </div>
 
-      {/* Pages List - Scrollable */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide px-2 py-2 min-h-0">
-        {unclassifiedFiles.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center px-4">
-            <Inbox size={24} className="text-stone-300 mb-2" />
-            <p className="text-[11px] text-stone-400 text-pretty">
-              No unclassified pages
-            </p>
-            <p className="text-[10px] text-stone-300 mt-1">
-              Upload files below
-            </p>
+      {/* Tab Content */}
+      {sidebarTab === "checklist" && hasApplications ? (
+        /* Checklist tab — per-application document progress, full height, no upload zone */
+        <div className="flex-1 overflow-y-auto scrollbar-hide px-2 py-2 min-h-0 flex flex-col">
+          <ApplicationDocumentChecklist
+            applications={applications}
+            parties={parties}
+            allGroups={allGroups}
+            onNavigate={navigateToDocumentGroup}
+          />
+        </div>
+      ) : (
+        /* Inbox tab — unclassified pages + upload zone below */
+        <>
+          <div className="flex-1 overflow-y-auto scrollbar-hide px-2 py-2 min-h-0">
+            {unclassifiedFiles.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-center px-4">
+                <Inbox size={24} className="text-stone-300 mb-2" />
+                <p className="text-[11px] text-stone-400 text-pretty">
+                  No unclassified pages
+                </p>
+                <p className="text-[10px] text-stone-300 mt-1">
+                  Drop files below to start
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {unclassifiedFiles.map((file, idx) => (
+                  <SidebarPageItem
+                    key={file.id}
+                    file={file}
+                    index={idx}
+                    allGroups={allGroups}
+                    onPreview={() => onPreviewPage(file, idx)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="space-y-1">
-            {unclassifiedFiles.map((file, idx) => (
-              <SidebarPageItem
-                key={file.id}
-                file={file}
-                index={idx}
-                allGroups={allGroups}
-                onPreview={() => onPreviewPage(file, idx)}
-              />
-            ))}
+
+          {/* Upload Zone — only in Inbox tab */}
+          <div className="shrink-0 p-3 border-t border-stone-100 space-y-2">
+            <div
+              className={cn(
+                "w-full rounded-xl border-2 border-dashed transition-all",
+                isProcessing
+                  ? "border-[#0E4268]/40 bg-[#0E4268]/5 cursor-default"
+                  : isAnyDragOver
+                    ? "border-[#0E4268] bg-[#0E4268]/10 scale-[1.02]"
+                    : "border-stone-300",
+              )}
+            >
+              {isProcessing ? (
+                <div className="w-full px-4 py-4 flex flex-col items-center justify-center gap-1.5">
+                  <Loader2 size={20} className="text-[#0E4268] animate-spin" />
+                  <span className="text-xs font-medium text-[#0E4268]">
+                    {currentProcessingLabel}
+                  </span>
+                </div>
+              ) : (
+                <div className="w-full px-4 py-3.5 flex flex-col items-center justify-center gap-1">
+                  <div className={cn(
+                    "size-8 rounded-lg flex items-center justify-center transition-colors",
+                    isAnyDragOver ? "bg-[#0E4268]/10" : "bg-stone-100"
+                  )}>
+                    <FilePlus
+                      size={16}
+                      className={cn(
+                        "transition-colors",
+                        isAnyDragOver ? "text-[#0E4268]" : "text-stone-400",
+                      )}
+                    />
+                  </div>
+                  <span className={cn(
+                    "text-xs font-medium transition-colors",
+                    isAnyDragOver ? "text-[#0E4268]" : "text-stone-500"
+                  )}>
+                    {isAnyDragOver ? "Drop here" : "Drag & drop"}
+                  </span>
+                  {!isAnyDragOver && (
+                    <div className="flex items-center justify-center gap-1 text-[11px] mt-0.5">
+                      <button
+                        onClick={handleFileUploadClick}
+                        className="font-medium text-[#0E4268]/70 hover:text-[#0E4268] hover:underline transition-colors cursor-pointer"
+                      >
+                        Upload Files
+                      </button>
+                      <span className="text-stone-300">|</span>
+                      <button
+                        onClick={handleFolderUploadClick}
+                        className="font-medium text-[#0E4268]/70 hover:text-[#0E4268] hover:underline transition-colors cursor-pointer"
+                      >
+                        Upload Folder
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* Forwarding email */}
+          <div className="shrink-0 px-3 pb-3 space-y-1.5">
+            <div className="border-t border-stone-100 pt-2.5">
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <Mail size={12} className="text-stone-400 shrink-0" />
+                <span className="text-[11px] font-medium text-stone-500">Forward emails to</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <code className="flex-1 min-w-0 text-[10px] font-mono text-stone-600 bg-stone-50 border border-stone-200 rounded px-2 py-1 truncate">
+                  {forwardingAddress}
+                </code>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigator.clipboard.writeText(forwardingAddress);
+                    setEmailCopied(true);
+                    setTimeout(() => setEmailCopied(false), 2000);
+                    toast.success("Copied", { description: "Forwarding address copied to clipboard." });
+                  }}
+                  className="shrink-0 p-1 rounded text-stone-400 hover:text-[#0E4268] hover:bg-stone-100 transition-colors"
+                  aria-label="Copy forwarding address"
+                >
+                  {emailCopied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Hidden file inputs */}
       <input
@@ -478,97 +1252,6 @@ const Sidebar = ({
         {...{ webkitdirectory: "", directory: "" } as React.InputHTMLAttributes<HTMLInputElement>}
         multiple
       />
-
-      {/* Upload Zone */}
-      <div className="shrink-0 p-3 border-t border-stone-100 space-y-2">
-        {/* Dashed drop area */}
-        <div
-          className={cn(
-            "w-full rounded-xl border-2 border-dashed transition-all",
-            isProcessing
-              ? "border-[#0E4268]/40 bg-[#0E4268]/5 cursor-default"
-              : isAnyDragOver
-                ? "border-[#0E4268] bg-[#0E4268]/10 scale-[1.02]"
-                : "border-stone-300",
-          )}
-        >
-          {isProcessing ? (
-            <div className="w-full px-4 py-4 flex flex-col items-center justify-center gap-1.5">
-              <Loader2 size={20} className="text-[#0E4268] animate-spin" />
-              <span className="text-xs font-medium text-[#0E4268]">
-                {currentProcessingLabel}
-              </span>
-            </div>
-          ) : (
-            <div className="w-full px-4 py-3.5 flex flex-col items-center justify-center gap-1">
-              <div className={cn(
-                "size-8 rounded-lg flex items-center justify-center transition-colors",
-                isAnyDragOver ? "bg-[#0E4268]/10" : "bg-stone-100"
-              )}>
-                <FilePlus
-                  size={16}
-                  className={cn(
-                    "transition-colors",
-                    isAnyDragOver ? "text-[#0E4268]" : "text-stone-400",
-                  )}
-                />
-              </div>
-              <span className={cn(
-                "text-xs font-medium transition-colors",
-                isAnyDragOver ? "text-[#0E4268]" : "text-stone-500"
-              )}>
-                {isAnyDragOver ? "Drop here" : "Drag & drop"}
-              </span>
-              {/* Text button links for file / folder upload */}
-              {!isAnyDragOver && (
-                <div className="flex items-center justify-center gap-1 text-[11px] mt-0.5">
-                  <button
-                    onClick={handleFileUploadClick}
-                    className="font-medium text-[#0E4268]/70 hover:text-[#0E4268] hover:underline transition-colors cursor-pointer"
-                  >
-                    Upload Files
-                  </button>
-                  <span className="text-stone-300">|</span>
-                  <button
-                    onClick={handleFolderUploadClick}
-                    className="font-medium text-[#0E4268]/70 hover:text-[#0E4268] hover:underline transition-colors cursor-pointer"
-                  >
-                    Upload Folder
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Forwarding email address section */}
-      <div className="shrink-0 px-3 pb-3 space-y-1.5">
-        <div className="border-t border-stone-100 pt-2.5">
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <Mail size={12} className="text-stone-400 shrink-0" />
-            <span className="text-[11px] font-medium text-stone-500">Forward emails to</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <code className="flex-1 min-w-0 text-[10px] font-mono text-stone-600 bg-stone-50 border border-stone-200 rounded px-2 py-1 truncate">
-              {forwardingAddress}
-            </code>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                navigator.clipboard.writeText(forwardingAddress);
-                setEmailCopied(true);
-                setTimeout(() => setEmailCopied(false), 2000);
-                toast.success("Copied", { description: "Forwarding address copied to clipboard." });
-              }}
-              className="shrink-0 p-1 rounded text-stone-400 hover:text-[#0E4268] hover:bg-stone-100 transition-colors"
-              aria-label="Copy forwarding address"
-            >
-              {emailCopied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };
@@ -963,6 +1646,45 @@ const DraggableUnclassifiedPage = ({
   );
 };
 
+// Application usage badges — shows which applications reference files in a group
+const VISA_SHORT_LABELS: Record<string, string> = {
+  "skilled-worker": "SW",
+  "naturalisation": "NAT",
+  "visitor": "VIS",
+  "partner-spouse": "PS",
+  "au-partner": "AU",
+};
+
+const ApplicationUsageBadges = ({ groupFileIds }: { groupFileIds: string[] }) => {
+  const applications = useCaseDetailStore((state) => state.applications);
+
+  const usedByApps = useMemo(() => {
+    if (applications.length <= 1) return [];
+    const fileIdSet = new Set(groupFileIds);
+    return applications.filter((app) =>
+      app.enhancedChecklistItems.some((item) =>
+        item.linkedDocuments?.some((doc) => fileIdSet.has(doc.fileId))
+      )
+    );
+  }, [applications, groupFileIds]);
+
+  if (usedByApps.length === 0) return null;
+
+  return (
+    <>
+      {usedByApps.map((app) => (
+        <span
+          key={app.id}
+          className="px-1 py-0.5 text-[8px] font-bold text-[#0E4268] bg-blue-50 border border-blue-100 rounded"
+          title={`Used by ${app.label || app.visaType} application`}
+        >
+          {VISA_SHORT_LABELS[app.visaType] || app.visaType.slice(0, 3).toUpperCase()}
+        </span>
+      ))}
+    </>
+  );
+};
+
 // ============================================================================
 // CATEGORY CARD (A4 ratio, no icon, uppercase type)
 // ============================================================================
@@ -1280,7 +2002,7 @@ const CategoryCard = ({
               ? "border-[#0E4268] ring-2 ring-[#0E4268]/20"
               : showHighlight
                 ? "border-[#0E4268] ring-2 ring-[#0E4268]/30 shadow-lg shadow-[#0E4268]/10"
-                : "border-stone-200 hover:border-stone-300 hover:shadow-md",
+                : "border-stone-100 hover:border-stone-200 hover:shadow-sm",
       )}
       onClick={onReview}
       onMouseEnter={() => setIsHovered(true)}
@@ -1290,7 +2012,7 @@ const CategoryCard = ({
       onDrop={handleNativeDrop}
     >
       {/* Card Header - Title + Checkbox row 1, Type + Status row 2 */}
-      <div className="px-3 py-2 border-b border-stone-100 shrink-0">
+      <div className="px-3 pt-2.5 pb-1.5 shrink-0">
         {/* Row 1: Checkbox + Title sharing full width */}
         <div className="flex items-center gap-2 mb-1">
           {/* Selection checkbox */}
@@ -1386,6 +2108,8 @@ const CategoryCard = ({
             {displayType}
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {/* Application usage badges */}
+            <ApplicationUsageBadges groupFileIds={group.fileIds} />
             {isPending ? (
               <span className="px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 bg-amber-50 rounded whitespace-nowrap">
                 Pending
@@ -1495,7 +2219,7 @@ const CategoryCard = ({
       </div>
 
       {/* Card Footer */}
-      <div className="px-3 py-2 border-t border-stone-100 flex items-center justify-between bg-white shrink-0">
+      <div className="px-3 pt-1.5 pb-2.5 flex items-center justify-between shrink-0">
         {/* Left: CTA when pending, page info otherwise */}
         {isPending ? (
           <button
@@ -3380,6 +4104,222 @@ const GroupDragLayer = () => {
 };
 
 // ============================================================================
+// CATEGORY ACCORDION SECTION
+// Groups document cards by category family (Personal / Financial / etc.) and
+// renders them under a flat, lightweight section header. No box wrappers, no
+// borders, no backgrounds — just text + chevron + the existing grid of cards.
+// ============================================================================
+type CategorySectionData = {
+  id: string;
+  title: string;
+  groups: DocumentGroup[];
+};
+
+// Groups DocumentGroup[] by category family, preserving the order defined in
+// CATEGORY_GROUP_ORDER. Empty sections are filtered out. "Other" is only
+// included if at least one unmatched group exists.
+function groupByCategorySections(
+  docGroups: DocumentGroup[],
+): CategorySectionData[] {
+  const buckets = new Map<string, DocumentGroup[]>();
+  for (const g of docGroups) {
+    const key = getCategoryGroupForTag(g.tag);
+    const arr = buckets.get(key) ?? [];
+    arr.push(g);
+    buckets.set(key, arr);
+  }
+  return CATEGORY_GROUP_ORDER.filter(
+    (name) => (buckets.get(name)?.length ?? 0) > 0,
+  ).map((name) => ({
+    id: name.toLowerCase().replace(/[\s&]+/g, "-"),
+    title: name,
+    groups: buckets.get(name) ?? [],
+  }));
+}
+
+const CategoryAccordionSection = ({
+  title,
+  groups,
+  isExpanded,
+  onToggle,
+  allGroups,
+  unclassifiedFiles,
+  onReview,
+  highlightedGroupId,
+  clearHighlightedGroup,
+  selectedGroupIds,
+  toggleGroupSelection,
+  clearSelection,
+}: {
+  title: string;
+  groups: DocumentGroup[];
+  isExpanded: boolean;
+  onToggle: () => void;
+  allGroups: DocumentGroup[];
+  unclassifiedFiles: DocumentFile[];
+  onReview: (groupId: string) => void;
+  highlightedGroupId: string | null;
+  clearHighlightedGroup: () => void;
+  selectedGroupIds: Set<string>;
+  toggleGroupSelection: (groupId: string) => void;
+  clearSelection: () => void;
+}) => {
+  const reviewedCount = groups.filter((g) => g.status === "reviewed").length;
+  const pendingCount = groups.length - reviewedCount;
+
+  return (
+    <section className="mb-5 last:mb-0">
+      {/* Section header — minimal divider line, not a filled bar */}
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center gap-2 py-2 mb-2 border-b border-stone-200/60 hover:border-stone-300 transition-colors group"
+        aria-expanded={isExpanded}
+      >
+        <ChevronRight
+          size={14}
+          strokeWidth={2.5}
+          className={cn(
+            "text-stone-400 shrink-0 transition-transform duration-200",
+            isExpanded && "rotate-90",
+          )}
+        />
+        <span className="text-[13px] font-semibold text-stone-600 group-hover:text-stone-800 transition-colors">
+          {title}
+        </span>
+
+        {/* Right side — inline status */}
+        <div className="flex items-center gap-2 ml-auto">
+          {/* Mini progress dots */}
+          <div className="flex items-center gap-[3px]">
+            {groups.map((g) => (
+              <span
+                key={g.id}
+                className={cn(
+                  "size-[5px] rounded-full transition-colors",
+                  g.status === "reviewed"
+                    ? "bg-emerald-500"
+                    : g.files.length > 0
+                      ? "bg-amber-400"
+                      : "bg-stone-300",
+                )}
+                title={`${g.title}: ${g.status}`}
+              />
+            ))}
+          </div>
+          <span className="text-[11px] tabular-nums text-stone-400 font-medium">
+            {reviewedCount}/{groups.length}
+          </span>
+        </div>
+      </button>
+
+      {/* Cards grid */}
+      {isExpanded && (
+        <div
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3"
+          style={{ gridAutoRows: "360px" }}
+        >
+          {groups.map((group) => (
+            <CategoryCard
+              key={group.id}
+              group={group}
+              allGroups={allGroups}
+              unclassifiedFiles={unclassifiedFiles}
+              onReview={() => onReview(group.id)}
+              isHighlighted={highlightedGroupId === group.id}
+              onHighlightComplete={clearHighlightedGroup}
+              isSelected={selectedGroupIds.has(group.id)}
+              onToggleSelect={() => toggleGroupSelection(group.id)}
+              isSelectMode={selectedGroupIds.size > 0}
+              selectedGroupIds={selectedGroupIds}
+              onMergeComplete={clearSelection}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+// Role label helper for party display
+function getPartyRoleLabel(party: { role: string; isPrimary?: boolean; relationship?: string }): string {
+  if (party.role === "applicant") return party.isPrimary ? "Primary Applicant" : "Applicant";
+  if (party.role === "sponsor") return "Sponsor";
+  if (party.role === "dependant") return party.relationship ? `Dependant (${party.relationship})` : "Dependant";
+  if (party.role === "representative") return "Representative";
+  return party.role;
+}
+
+// Party filter — segmented control style, shown when 2+ parties exist
+const PartyFilterChips = ({
+  groups,
+  onFilterChange,
+  activeFilter,
+}: {
+  groups: DocumentGroup[];
+  onFilterChange: (partyId: string | null) => void;
+  activeFilter: string | null;
+}) => {
+  const parties = useCaseDetailStore((state) => state.parties);
+
+  if (parties.length < 2) return null;
+
+  return (
+    <div className="mb-3">
+      {/* Segmented control container */}
+      <div className="inline-flex items-center rounded-lg border border-stone-200/80 bg-white/60 p-1 gap-1">
+        <button
+          onClick={() => onFilterChange(null)}
+          className={cn(
+            "px-3.5 py-2 text-xs font-medium rounded-md transition-all duration-150",
+            activeFilter === null
+              ? "bg-white text-stone-900 shadow-sm ring-1 ring-stone-200/50"
+              : "text-stone-500 hover:text-stone-700 hover:bg-white/60",
+          )}
+        >
+          All parties
+        </button>
+        {parties.map((party) => {
+          const roleLabel = getPartyRoleLabel(party);
+          const isActive = activeFilter === party.id;
+          const initials = party.name.split(" ").map(n => n[0]).join("").slice(0, 2);
+          return (
+            <button
+              key={party.id}
+              onClick={() => onFilterChange(party.id)}
+              className={cn(
+                "flex items-center gap-2 px-3 py-1.5 rounded-md transition-all duration-150",
+                isActive
+                  ? "bg-white text-stone-900 shadow-sm ring-1 ring-stone-200/50"
+                  : "text-stone-500 hover:text-stone-700 hover:bg-white/60",
+              )}
+            >
+              <span className={cn(
+                "size-6 rounded-full text-[10px] font-semibold flex items-center justify-center shrink-0 transition-colors",
+                isActive
+                  ? "bg-[#0E4268] text-white"
+                  : "bg-stone-200/80 text-stone-500",
+              )}>
+                {initials}
+              </span>
+              <div className="flex flex-col items-start leading-none gap-0.5">
+                <span className="text-xs font-medium">{party.name}</span>
+                <span className={cn(
+                  "text-[10px] leading-none",
+                  isActive ? "text-stone-500" : "text-stone-400",
+                )}>
+                  {roleLabel}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
 // MAIN FILE HUB CONTENT
 // ============================================================================
 export function FileHubContent() {
@@ -3410,7 +4350,21 @@ export function FileHubContent() {
   const [showMergeModal, setShowMergeModal] = useState(false);
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<string>>(new Set());
   const [showCombineModal, setShowCombineModal] = useState(false);
+  // Category accordion state: section ids that are currently collapsed.
+  // Default is empty (all sections expanded on mount).
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const toggleSection = useCallback((id: string) => {
+    setCollapsedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
   const simulateEmailForward = useCaseDetailStore((state) => state.simulateEmailForward);
+  const [partyFilter, setPartyFilter] = useState<string | null>(null);
 
   // Keyboard shortcut: Cmd/Ctrl + Shift + E to simulate email forward
   useEffect(() => {
@@ -3461,10 +4415,33 @@ export function FileHubContent() {
   // Use the new 1:N model selector: unclassified = files with containerIds.length === 0
   const unclassifiedFiles = useUnclassifiedFiles();
 
+  // Partition classified groups into category-family sections for the accordion.
+  const sections = useMemo(
+    () => groupByCategorySections(classifiedGroups),
+    [classifiedGroups],
+  );
+
+  // Auto-expand a section when one of its groups gets highlighted (e.g., from
+  // a checklist-item click in the left sidebar). Without this, the navigate
+  // animation would silently fail if the target section was collapsed.
+  useEffect(() => {
+    if (!highlightedGroupId) return;
+    const targetSection = sections.find((s) =>
+      s.groups.some((g) => g.id === highlightedGroupId),
+    );
+    if (!targetSection) return;
+    setCollapsedSections((prev) => {
+      if (!prev.has(targetSection.id)) return prev;
+      const next = new Set(prev);
+      next.delete(targetSection.id);
+      return next;
+    });
+  }, [highlightedGroupId, sections]);
+
   if (isLoading) {
     return (
       <div
-        className="bg-stone-100 p-4 pb-20"
+        className="bg-[#f7f7f5] p-4 pb-20"
         style={{ minHeight: "calc(100% + 60px)" }}
       >
         <LoadingState />
@@ -3477,7 +4454,7 @@ export function FileHubContent() {
   if (!hasAnyFiles && classifiedGroups.length === 0) {
     return (
       <div
-        className="bg-stone-100 flex flex-col"
+        className="bg-[#f7f7f5] flex flex-col"
         style={{ height: "calc(100dvh - var(--header-height, 104px))" }}
       >
         <EmptyState onUpload={uploadDocuments} />
@@ -3490,7 +4467,7 @@ export function FileHubContent() {
 
   return (
     <div
-      className="bg-stone-100 p-4 pb-20"
+      className="bg-[#f7f7f5] p-4 pb-20"
       style={{ minHeight: "calc(100% + 60px)" }}
     >
       {/* Left Sidebar - Fixed position */}
@@ -3502,33 +4479,46 @@ export function FileHubContent() {
         onPreviewPage={(file, index) => setPreviewPage({ file, index })}
       />
 
-      {/* Main Content - Category Grid with dynamic left margin */}
+      {/* Main Content - Category accordion with dynamic left margin */}
       <div
-        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 transition-[margin] duration-200 ease-out"
-        style={{ marginLeft: `${sidebarWidth + 16}px`, gridAutoRows: "360px" }}
+        className="transition-[margin] duration-200 ease-out"
+        style={{ marginLeft: `${sidebarWidth + 16}px` }}
       >
-        {classifiedGroups.map((group) => (
-          <CategoryCard
-            key={group.id}
-            group={group}
+        {/* Party filter chips */}
+        <PartyFilterChips
+          groups={classifiedGroups}
+          onFilterChange={(partyId) => setPartyFilter(partyId)}
+          activeFilter={partyFilter}
+        />
+        {sections.map((section) => (
+          <CategoryAccordionSection
+            key={section.id}
+            title={section.title}
+            groups={section.groups}
+            isExpanded={!collapsedSections.has(section.id)}
+            onToggle={() => toggleSection(section.id)}
             allGroups={groups}
             unclassifiedFiles={unclassifiedFiles}
-            onReview={() => setReviewGroupId(group.id)}
-            isHighlighted={highlightedGroupId === group.id}
-            onHighlightComplete={clearHighlightedGroup}
-            isSelected={selectedGroupIds.has(group.id)}
-            onToggleSelect={() => toggleGroupSelection(group.id)}
-            isSelectMode={selectedGroupIds.size > 0}
+            onReview={(gid) => setReviewGroupId(gid)}
+            highlightedGroupId={highlightedGroupId}
+            clearHighlightedGroup={clearHighlightedGroup}
             selectedGroupIds={selectedGroupIds}
-            onMergeComplete={clearSelection}
+            toggleGroupSelection={toggleGroupSelection}
+            clearSelection={clearSelection}
           />
         ))}
 
-        <AddCategoryCard
-          onAdd={addDocumentGroup}
-          existingGroups={classifiedGroups}
-          onMergeDocuments={() => setShowMergeModal(true)}
-        />
+        {/* AddCategoryCard — single instance at the bottom, outside all sections */}
+        <div
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2"
+          style={{ gridAutoRows: "360px" }}
+        >
+          <AddCategoryCard
+            onAdd={addDocumentGroup}
+            existingGroups={classifiedGroups}
+            onMergeDocuments={() => setShowMergeModal(true)}
+          />
+        </div>
       </div>
 
       {/* Custom drag preview for group cards */}

@@ -76,6 +76,17 @@ export const VISA_TYPES_CONFIG: {
     bgColor: "bg-rose-50",
     borderColor: "border-rose-200",
   },
+  {
+    id: "au-partner",
+    name: "Partner Visa (Australia, subclass 820/801)",
+    shortName: "AU Partner",
+    description: "Onshore partner visa for Australia — temporary (820) and permanent (801) stages",
+    icon: VISA_TYPE_ICONS["au-partner"],
+    processingTime: "12–24 months",
+    color: "text-teal-600",
+    bgColor: "bg-teal-50",
+    borderColor: "border-teal-200",
+  },
 ];
 
 // Get visa config by ID
@@ -378,45 +389,348 @@ function ReadyForAnalysisStep({
   );
 }
 
+// Visa Type Selection Step - shown when no visa type is selected
+function VisaTypeSelectionStep({
+  onSelect,
+  onClose,
+}: {
+  onSelect: (visaType: VisaType) => void;
+  onClose: () => void;
+}) {
+  const [hoveredVisa, setHoveredVisa] = useState<VisaType | null>(null);
+
+  return (
+    <>
+      <DialogHeader className="px-6 pt-6 pb-4 border-b border-stone-100">
+        <DialogTitle className="text-balance">Select Visa Type</DialogTitle>
+        <DialogDescription className="text-pretty">
+          Choose the visa route for this application to begin gap analysis
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="p-4">
+        <div className="space-y-2">
+          {VISA_TYPES_CONFIG.map((visa) => {
+            const isHovered = hoveredVisa === visa.id;
+            return (
+              <button
+                key={visa.id}
+                onClick={() => onSelect(visa.id)}
+                onMouseEnter={() => setHoveredVisa(visa.id)}
+                onMouseLeave={() => setHoveredVisa(null)}
+                className={cn(
+                  "w-full flex items-center gap-3 p-3 rounded-xl border transition-all text-left",
+                  isHovered
+                    ? `${visa.borderColor} ${visa.bgColor}`
+                    : "border-stone-200 hover:border-stone-300",
+                )}
+              >
+                <div
+                  className={cn(
+                    "size-10 rounded-lg flex items-center justify-center shrink-0",
+                    visa.bgColor,
+                  )}
+                >
+                  <visa.icon size={20} className={visa.color} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-stone-900">
+                    {visa.name}
+                  </div>
+                  <div className="text-xs text-stone-500 mt-0.5">
+                    {visa.description}
+                  </div>
+                </div>
+                <div className="shrink-0 text-xs text-stone-400">
+                  {visa.processingTime}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <DialogFooter className="px-6 py-4 border-t border-stone-100 bg-stone-50 flex-row justify-end">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 rounded-lg transition-colors"
+        >
+          Cancel
+        </button>
+      </DialogFooter>
+    </>
+  );
+}
+
+// Party Selection Step — pick who the application is for
+function PartySelectionStep({
+  visaType,
+  onSelect,
+  onBack,
+  onClose,
+}: {
+  visaType: VisaType;
+  onSelect: (partyId: string) => void;
+  onBack: () => void;
+  onClose: () => void;
+}) {
+  const parties = useCaseDetailStore((state) => state.parties);
+  const addParty = useCaseDetailStore((state) => state.addParty);
+  const visaConfig = getVisaConfig(visaType);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newRole, setNewRole] = useState<"dependant" | "applicant">("dependant");
+  const [newRelationship, setNewRelationship] = useState("");
+
+  const handleAddParty = () => {
+    if (!newName.trim()) return;
+    const id = addParty({
+      role: newRole,
+      name: newName.trim(),
+      relationship: newRelationship.trim() || undefined,
+    });
+    setNewName("");
+    setNewRelationship("");
+    setShowAddForm(false);
+    onSelect(id);
+  };
+
+  return (
+    <>
+      <DialogHeader className="px-6 pt-6 pb-4 border-b border-stone-100">
+        <div className="flex items-center gap-2 mb-1">
+          {visaConfig && (
+            <div className={cn("size-8 rounded-lg flex items-center justify-center", visaConfig.bgColor)}>
+              <visaConfig.icon size={16} className={visaConfig.color} />
+            </div>
+          )}
+          <div>
+            <DialogTitle className="text-balance">Who is this application for?</DialogTitle>
+            <DialogDescription className="text-pretty mt-0.5">
+              Select a party from this matter, or add a new one
+            </DialogDescription>
+          </div>
+        </div>
+      </DialogHeader>
+
+      <div className="p-4 space-y-2">
+        {parties.map((party) => (
+          <button
+            key={party.id}
+            onClick={() => onSelect(party.id)}
+            className="w-full flex items-center gap-3 p-3 rounded-xl border border-stone-200 hover:border-stone-300 hover:bg-stone-50 transition-all text-left"
+          >
+            <div className="size-10 rounded-full bg-stone-100 flex items-center justify-center shrink-0">
+              <span className="text-sm font-semibold text-stone-600">
+                {party.name.split(" ").map(n => n[0]).join("").slice(0, 2)}
+              </span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-medium text-stone-900">{party.name}</div>
+              <div className="text-xs text-stone-500 capitalize">
+                {party.role}{party.relationship ? ` · ${party.relationship}` : ""}
+              </div>
+            </div>
+            {party.passport && (
+              <span className="text-[10px] text-stone-400 bg-stone-100 px-1.5 py-0.5 rounded">
+                Passport on file
+              </span>
+            )}
+          </button>
+        ))}
+
+        {/* Add new party inline */}
+        {showAddForm ? (
+          <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 space-y-2">
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Full name"
+              className="w-full text-sm px-3 py-2 border border-stone-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0E4268]/20 focus:border-[#0E4268]"
+              autoFocus
+              onKeyDown={(e) => { if (e.key === "Enter") handleAddParty(); }}
+            />
+            <div className="flex gap-2">
+              <select
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value as "dependant" | "applicant")}
+                className="text-sm px-2 py-1.5 border border-stone-200 rounded-lg bg-white"
+              >
+                <option value="dependant">Dependant</option>
+                <option value="applicant">Applicant</option>
+              </select>
+              <input
+                type="text"
+                value={newRelationship}
+                onChange={(e) => setNewRelationship(e.target.value)}
+                placeholder="Relationship (e.g., spouse, child)"
+                className="flex-1 text-sm px-3 py-1.5 border border-stone-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0E4268]/20"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowAddForm(false)}
+                className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleAddParty}
+                disabled={!newName.trim()}
+                className={cn(
+                  "px-3 py-1.5 text-xs font-medium rounded-lg",
+                  newName.trim()
+                    ? "bg-[#0E4268] text-white hover:bg-[#0a3555]"
+                    : "bg-stone-200 text-stone-400",
+                )}
+              >
+                Add & Select
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => setShowAddForm(true)}
+            className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-dashed border-stone-200 hover:border-stone-300 hover:bg-stone-50 transition-all text-left"
+          >
+            <div className="size-10 rounded-full bg-stone-100 flex items-center justify-center shrink-0">
+              <span className="text-lg text-stone-400">+</span>
+            </div>
+            <div>
+              <div className="text-sm font-medium text-stone-600">Add new party</div>
+              <div className="text-xs text-stone-400">Add a person not yet listed</div>
+            </div>
+          </button>
+        )}
+      </div>
+
+      <DialogFooter className="px-6 py-4 border-t border-stone-100 bg-stone-50 flex-row justify-between">
+        <button
+          onClick={onBack}
+          className="px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 rounded-lg transition-colors"
+        >
+          Back
+        </button>
+        <button
+          onClick={onClose}
+          className="px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 rounded-lg transition-colors"
+        >
+          Cancel
+        </button>
+      </DialogFooter>
+    </>
+  );
+}
+
 interface VisaTypeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+type DialogStep = "select_visa" | "select_party" | "confirm_analysis";
+
 export function VisaTypeDialog({ open, onOpenChange }: VisaTypeDialogProps) {
   const currentVisaType = useCaseDetailStore((state) => state.selectedVisaType);
+  const setSelectedVisaType = useCaseDetailStore((state) => state.setSelectedVisaType);
+  const createApplication = useCaseDetailStore((state) => state.createApplication);
+  const applications = useCaseDetailStore((state) => state.applications);
+  const parties = useCaseDetailStore((state) => state.parties);
   const startAnalysis = useCaseDetailStore((state) => state.startAnalysis);
 
   const [isStarting, setIsStarting] = useState(false);
+  const [dialogVisaType, setDialogVisaType] = useState<VisaType | null>(null);
+  const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
+  const [step, setStep] = useState<DialogStep>("select_visa");
 
-  // Reset state when dialog opens
+  // The effective visa type: either already set in store, or just selected in dialog
+  const effectiveVisaType = currentVisaType ?? dialogVisaType;
+
+  // Determine initial step when dialog opens
   useEffect(() => {
     if (open) {
       setIsStarting(false);
+      setDialogVisaType(null);
+      setSelectedPartyId(null);
+
+      if (currentVisaType && applications.length > 0) {
+        // Existing application with visa type — go straight to confirm
+        setStep("confirm_analysis");
+      } else if (currentVisaType) {
+        // Visa type set but no application — need party selection (or skip if only 1 party)
+        if (parties.length <= 1) {
+          setStep("confirm_analysis");
+        } else {
+          setStep("select_party");
+        }
+      } else {
+        // No visa type — start with visa selection
+        setStep("select_visa");
+      }
     }
-  }, [open]);
+  }, [open, currentVisaType, applications.length, parties.length]);
 
   const handleClose = () => {
     onOpenChange(false);
   };
 
+  const handleVisaSelect = (visaType: VisaType) => {
+    setDialogVisaType(visaType);
+    setSelectedVisaType(visaType);
+
+    // If only 1 party (or no parties), skip party selection
+    if (parties.length <= 1) {
+      setSelectedPartyId(parties[0]?.id ?? null);
+      setStep("confirm_analysis");
+    } else {
+      setStep("select_party");
+    }
+  };
+
+  const handlePartySelect = (partyId: string) => {
+    setSelectedPartyId(partyId);
+    setStep("confirm_analysis");
+  };
+
   const handleStartAnalysis = async () => {
     setIsStarting(true);
-    // Close dialog immediately, analysis runs in background
+    const visa = effectiveVisaType!;
+
+    // Create application if needed
+    if (applications.length === 0 || dialogVisaType) {
+      const party = parties.find((p) => p.id === selectedPartyId);
+      createApplication(visa, party?.name, selectedPartyId ?? undefined);
+    }
+
     onOpenChange(false);
-    // Start analysis
     await startAnalysis();
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl bg-white p-0" hideCloseButton>
-        <ReadyForAnalysisStep
-          selectedVisa={currentVisaType}
-          onStartAnalysis={handleStartAnalysis}
-          onClose={handleClose}
-          isStarting={isStarting}
-        />
+        {step === "select_visa" && (
+          <VisaTypeSelectionStep
+            onSelect={handleVisaSelect}
+            onClose={handleClose}
+          />
+        )}
+        {step === "select_party" && effectiveVisaType && (
+          <PartySelectionStep
+            visaType={effectiveVisaType}
+            onSelect={handlePartySelect}
+            onBack={() => setStep("select_visa")}
+            onClose={handleClose}
+          />
+        )}
+        {step === "confirm_analysis" && (
+          <ReadyForAnalysisStep
+            selectedVisa={effectiveVisaType}
+            onStartAnalysis={handleStartAnalysis}
+            onClose={handleClose}
+            isStarting={isStarting}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

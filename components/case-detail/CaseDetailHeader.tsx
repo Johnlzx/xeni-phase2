@@ -138,7 +138,18 @@ interface CaseDetailHeaderProps {
 
 export function CaseDetailHeader({ contentRef, onHeightChange }: CaseDetailHeaderProps) {
   const [isCompact, setIsCompact] = useState(false);
-  const [caseName, setCaseName] = useState("New Case");
+  const clientProfile = useCaseDetailStore((state) => state.clientProfile);
+  const derivedName = clientProfile?.passport
+    ? `${clientProfile.passport.givenNames} ${clientProfile.passport.surname}`
+    : "New Matter";
+  const [caseName, setCaseName] = useState(derivedName);
+
+  // Sync name when profile loads (e.g., demo scenario)
+  useEffect(() => {
+    if (derivedName !== "New Matter") {
+      setCaseName(derivedName);
+    }
+  }, [derivedName]);
 
   const activeNav = useCaseDetailStore((state) => state.activeNav);
   const setActiveNav = useCaseDetailStore((state) => state.setActiveNav);
@@ -213,7 +224,7 @@ export function CaseDetailHeader({ contentRef, onHeightChange }: CaseDetailHeade
       >
         <div className="flex items-center gap-3">
           <Link
-            href="/cases"
+            href="/matters"
             className="hover:opacity-80 transition-opacity"
             aria-label="Go to cases list"
           >
@@ -221,10 +232,10 @@ export function CaseDetailHeader({ contentRef, onHeightChange }: CaseDetailHeade
           </Link>
           <span className="text-stone-300">/</span>
           <Link
-            href="/cases"
+            href="/matters"
             className="text-sm text-stone-500 hover:text-stone-700 transition-colors"
           >
-            All cases
+            All matters
           </Link>
           <span className="text-stone-300">/</span>
           <EditableCaseName name={caseName} onSave={handleCaseNameSave} />
@@ -252,7 +263,7 @@ export function CaseDetailHeader({ contentRef, onHeightChange }: CaseDetailHeade
           className="overflow-hidden flex items-center"
         >
           <Link
-            href="/cases"
+            href="/matters"
             className="hover:opacity-80 transition-opacity"
             aria-label="Go to cases list"
           >
