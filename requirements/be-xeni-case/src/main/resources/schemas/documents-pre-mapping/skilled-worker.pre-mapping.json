@@ -1,0 +1,87 @@
+{
+  "visaType": "Skilled Worker",
+  "visaTypeSlug": "skilled-worker",
+  "source": "Document & Visa Logic Review.docx",
+  "sections": {
+    "A": {
+      "sectionName": "Applicant Identity",
+      "sectionKey": "applicant-identity",
+      "documents": [
+        "PASSPORT",
+        "NATIONAL_IDENTIFICATION_CARD",
+        "BIOMETRIC_RESIDENCE_PERMIT",
+        "EVISA_SHARE_CODE",
+        "BIRTH_CERTIFICATE"
+      ]
+    },
+    "B": {
+      "sectionName": "Contact & Address",
+      "sectionKey": "contact-address",
+      "documents": [
+        "COUNCIL_TAX_BILL",
+        "UTILITY_BILL"
+      ]
+    },
+    "C": {
+      "sectionName": "Application & Status",
+      "sectionKey": "application-status",
+      "documents": [
+        "INDEFINITE_LEAVE_DOCUMENT",
+        "EVISA_SHARE_CODE"
+      ]
+    },
+    "D": {
+      "sectionName": "Sponsorship & Employment",
+      "sectionKey": "sponsorship-employment",
+      "documents": [
+        "CERTIFICATE_OF_SPONSORSHIP",
+        "EMPLOYMENT_CONTRACT",
+        "EMPLOYMENT_LETTER",
+        "JOB_DESCRIPTION",
+        "PROFESSIONAL_REGISTRATION",
+        "PAYSLIP"
+      ]
+    },
+    "E": {
+      "sectionName": "English Language",
+      "sectionKey": "english-language",
+      "documents": [
+        "ENGLISH_LANGUAGE_CERTIFICATE",
+        "DEGREE_CERTIFICATE",
+        "ACADEMIC_TRANSCRIPT"
+      ]
+    },
+    "F": {
+      "sectionName": "Travel History",
+      "sectionKey": "travel-history",
+      "documents": [
+        "PREVIOUS_PASSPORT"
+      ]
+    },
+    "G": {
+      "sectionName": "Family",
+      "sectionKey": "family",
+      "documents": [
+        "BIRTH_CERTIFICATE",
+        "MARRIAGE_CERTIFICATE",
+        "PASSPORT"
+      ]
+    },
+    "H": {
+      "sectionName": "Immigration, Health & Finance",
+      "sectionKey": "immigration-health-finance",
+      "documents": [
+        "CRIMINAL_RECORD_CERTIFICATE",
+        "TUBERCULOSIS_TEST_CERTIFICATE",
+        "BANK_STATEMENT"
+      ]
+    },
+    "I": {
+      "sectionName": "Character & Admin",
+      "sectionKey": "character-admin",
+      "documents": [
+        "CRIMINAL_RECORD_CERTIFICATE"
+      ]
+    }
+  }
+}

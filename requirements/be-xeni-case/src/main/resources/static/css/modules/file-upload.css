@@ -1,0 +1,172 @@
+/**
+ * File Upload Module Styles
+ * Specific styles for file upload interface
+ */
+
+/* Module Container */
+.file-upload-module {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--space-6);
+}
+
+.file-upload-module-header {
+    margin-bottom: var(--space-8);
+    text-align: center;
+}
+
+.file-upload-module-title {
+    font-size: var(--font-2xl);
+    font-weight: var(--font-bold);
+    color: var(--text-primary);
+    margin-bottom: var(--space-2);
+}
+
+.file-upload-module-description {
+    font-size: var(--font-base);
+    color: var(--text-secondary);
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: var(--leading-relaxed);
+}
+
+/* Basic styling for backwards compatibility */
+.file-upload-content {
+    background: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+/* Legacy file upload styles */
+.file-upload-container {
+    padding: var(--space-6);
+}
+
+.file-upload-form {
+    background: var(--bg-secondary);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    margin-bottom: var(--space-6);
+}
+
+.file-upload-area {
+    border: 2px dashed var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: var(--space-8);
+    text-align: center;
+    background: var(--bg-primary);
+    transition: all var(--duration-200) var(--ease-out);
+    cursor: pointer;
+}
+
+.file-upload-area:hover {
+    border-color: var(--primary-color);
+    background: var(--bg-tertiary);
+}
+
+.file-upload-area.drag-over {
+    border-color: var(--primary-color);
+    background: rgba(102, 126, 234, 0.05);
+}
+
+.file-upload-icon {
+    font-size: var(--font-3xl);
+    color: var(--text-muted);
+    margin-bottom: var(--space-4);
+}
+
+.file-upload-text {
+    font-size: var(--font-base);
+    color: var(--text-secondary);
+    margin-bottom: var(--space-2);
+}
+
+.file-upload-hint {
+    font-size: var(--font-sm);
+    color: var(--text-muted);
+}
+
+.file-list {
+    background: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.file-item {
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.file-item:last-child {
+    border-bottom: none;
+}
+
+.file-item-icon {
+    flex-shrink: 0;
+    font-size: var(--font-lg);
+    color: var(--text-secondary);
+}
+
+.file-item-info {
+    flex: 1;
+}
+
+.file-item-name {
+    font-size: var(--font-sm);
+    font-weight: var(--font-medium);
+    color: var(--text-primary);
+    margin-bottom: var(--space-1);
+}
+
+.file-item-size {
+    font-size: var(--font-xs);
+    color: var(--text-muted);
+}
+
+.file-item-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+/* Progress Bar */
+.file-progress {
+    width: 100%;
+    height: 4px;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    margin-top: var(--space-2);
+}
+
+.file-progress-bar {
+    height: 100%;
+    background: var(--primary-color);
+    border-radius: var(--radius-full);
+    transition: width var(--duration-200) var(--ease-out);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .file-upload-module {
+        padding: var(--space-4);
+    }
+
+    .file-upload-area {
+        padding: var(--space-6);
+    }
+
+    .file-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+    }
+
+    .file-item-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+} 

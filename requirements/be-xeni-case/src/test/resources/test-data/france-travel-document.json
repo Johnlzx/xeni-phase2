@@ -1,0 +1,108 @@
+{
+  "documentType": "TRAVEL_HISTORY",
+  "documentQuality": "Good",
+  "testScenario": "France travel should be classified as EEA, NOT world travel",
+  "extractedData": {
+    "specialCountryTravelHistory": {
+      "europeanEconomicArea": {
+        "visits": [
+          {
+            "country": "France",
+            "reason": "Tourism (including visiting family and friends)",
+            "reasonDetails": "Visiting family in Paris",
+            "entryDate": "15-06-2023",
+            "leaveDate": "22-06-2023",
+            "duration": {
+              "unit": "Days",
+              "value": 7
+            }
+          },
+          {
+            "country": "Germany",
+            "reason": "Work",
+            "reasonDetails": "Business conference in Berlin",
+            "entryDate": "10-03-2024",
+            "leaveDate": "15-03-2024",
+            "duration": {
+              "unit": "Days",
+              "value": 5
+            }
+          },
+          {
+            "country": "Spain",
+            "reason": "Tourism (including visiting family and friends)",
+            "entryDate": "01-08-2024",
+            "leaveDate": "14-08-2024",
+            "duration": {
+              "unit": "Days",
+              "value": 13
+            }
+          }
+        ]
+      },
+      "switzerland": {
+        "visits": [
+          {
+            "country": "Switzerland",
+            "reason": "Tourism (including visiting family and friends)",
+            "entryDate": "20-12-2023",
+            "leaveDate": "27-12-2023",
+            "duration": {
+              "unit": "Days",
+              "value": 7
+            }
+          }
+        ]
+      },
+      "usa": {
+        "visits": [
+          {
+            "reason": "Tourism (including visiting family and friends)",
+            "reasonDetails": "Holiday in New York",
+            "entryDate": "05-11-2023",
+            "leaveDate": "19-11-2023",
+            "duration": {
+              "unit": "Days",
+              "value": 14
+            }
+          }
+        ]
+      }
+    },
+    "worldTravelHistory": {
+      "hasVisitedOtherCountries": true,
+      "visits": [
+        {
+          "country": "Japan",
+          "reason": "Tourism (including visiting family and friends)",
+          "entryDate": "10-04-2024",
+          "leaveDate": "25-04-2024",
+          "duration": {
+            "unit": "Days",
+            "value": 15
+          }
+        },
+        {
+          "country": "Thailand",
+          "reason": "Tourism (including visiting family and friends)",
+          "entryDate": "01-02-2024",
+          "leaveDate": "10-02-2024",
+          "duration": {
+            "unit": "Days",
+            "value": 9
+          }
+        }
+      ]
+    }
+  },
+  "expectedClassification": {
+    "France": "specialCountryTravelHistory.europeanEconomicArea.visits[]",
+    "Germany": "specialCountryTravelHistory.europeanEconomicArea.visits[]",
+    "Spain": "specialCountryTravelHistory.europeanEconomicArea.visits[]",
+    "Switzerland": "specialCountryTravelHistory.switzerland.visits[]",
+    "USA": "specialCountryTravelHistory.usa.visits[]",
+    "Japan": "worldTravelHistory.visits[]",
+    "Thailand": "worldTravelHistory.visits[]"
+  },
+  "criticalAssertion": "France MUST be in europeanEconomicArea, NOT in worldTravelHistory"
+}

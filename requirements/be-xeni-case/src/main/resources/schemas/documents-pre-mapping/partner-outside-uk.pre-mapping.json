@@ -1,0 +1,106 @@
+{
+  "visaType": "Partner (Outside UK)",
+  "visaTypeSlug": "partner-outside-uk",
+  "source": "Document & Visa Logic Review.docx",
+  "sections": {
+    "A": {
+      "sectionName": "Applicant Identity",
+      "sectionKey": "applicant-identity",
+      "documents": [
+        "PASSPORT",
+        "NATIONAL_IDENTIFICATION_CARD",
+        "BIOMETRIC_RESIDENCE_PERMIT",
+        "EVISA_SHARE_CODE",
+        "BIRTH_CERTIFICATE",
+        "MARRIAGE_CERTIFICATE",
+        "CIVIL_PARTNERSHIP_CERTIFICATE",
+        "DIVORCE_CERTIFICATE",
+        "DEATH_CERTIFICATE"
+      ]
+    },
+    "B": {
+      "sectionName": "Residence & Status",
+      "sectionKey": "residence-status",
+      "documents": [
+        "COUNCIL_TAX_BILL",
+        "UTILITY_BILL",
+        "LAND_REGISTRY_DOCUMENT"
+      ]
+    },
+    "C": {
+      "sectionName": "Travel",
+      "sectionKey": "travel",
+      "documents": [
+        "PREVIOUS_PASSPORT",
+        "FLIGHT_BOOKING"
+      ]
+    },
+    "D": {
+      "sectionName": "English Language",
+      "sectionKey": "english-language",
+      "documents": [
+        "ENGLISH_LANGUAGE_CERTIFICATE",
+        "DEGREE_CERTIFICATE",
+        "ACADEMIC_TRANSCRIPT"
+      ]
+    },
+    "E": {
+      "sectionName": "Family",
+      "sectionKey": "family",
+      "documents": [
+        "BIRTH_CERTIFICATE",
+        "PASSPORT"
+      ]
+    },
+    "F": {
+      "sectionName": "UK Ties",
+      "sectionKey": "uk-ties",
+      "documents": [
+        "TUBERCULOSIS_TEST_CERTIFICATE",
+        "CRIMINAL_RECORD_CERTIFICATE",
+        "HMRC_CORRESPONDENCE"
+      ]
+    },
+    "G": {
+      "sectionName": "Immigration & Character",
+      "sectionKey": "immigration-character",
+      "documents": [
+        "CRIMINAL_RECORD_CERTIFICATE"
+      ]
+    },
+    "H": {
+      "sectionName": "Sponsor & Accommodation",
+      "sectionKey": "sponsor-accommodation",
+      "documents": [
+        "SPONSOR_PASSPORT",
+        "BANK_STATEMENT",
+        "BANK_LETTER",
+        "P60_FORM",
+        "P45_FORM",
+        "TAX_RETURN_SA302",
+        "COMPANY_TAX_RETURN_CT600",
+        "DIVIDEND_VOUCHER",
+        "PENSION_STATEMENT",
+        "BENEFIT_LETTER",
+        "EMPLOYMENT_CONTRACT",
+        "EMPLOYMENT_LETTER",
+        "PAYSLIP",
+        "COMPANY_ACCOUNTS",
+        "TENANCY_AGREEMENT",
+        "MORTGAGE_STATEMENT",
+        "LANDLORD_LETTER",
+        "LAND_REGISTRY_DOCUMENT",
+        "RELATIONSHIP_PHOTOS",
+        "COMMUNICATION_RECORDS",
+        "JOINT_ADDRESS_EVIDENCE",
+        "JOINT_TRAVEL_RECORDS",
+        "COHABITATION_PROOF"
+      ]
+    },
+    "I": {
+      "sectionName": "Application Admin",
+      "sectionKey": "application-admin",
+      "documents": []
+    }
+  }
+}

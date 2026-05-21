@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pre-Assessment Questionnaire - Partner (In UK)",
+  "description": "Case-level risk assessment for UK Partner Visa applications (FLR(M)) where the applicant is inside the UK, applying to extend or switch to the partner route. Captures extension stage, cohabitation continuity, financial pathway, accommodation adequacy, and multi-entity document disambiguation that UKVI online forms do not adequately assess.",
+  "version": "1.1.0",
+  "visaType": "PartnerInUK",
+
+  "metadata": {
+    "purpose": "Case risk assessment before application processing",
+    "maxQuestions": 12,
+    "estimatedCompletionTime": "5-7 minutes"
+  },
+
+  "questions": [
+    {
+      "id": "PIU-01",
+      "category": "Application Route",
+      "question": "Is this applicant extending an existing partner visa, or switching from a different visa category to the partner route?",
+      "type": "select",
+      "options": [
+        "Extending — first extension on the 2.5-year partner route",
+        "Extending — second extension (5-year route), not yet eligible for ILR",
+        "Extending — second extension (5-year route), applying for ILR at the same time",
+        "Extending — on the 10-year route",
+        "Switching — currently on a Student visa",
+        "Switching — currently on a Skilled Worker or other work visa",
+        "Switching — currently on a Visitor visa (restricted — may not be permitted)",
+        "Switching — other or unclear current immigration status"
+      ],
+      "required": true,
+      "rationale": "The extension stage determines the financial threshold (GBP 18,600 for pre-April 2024 first applications vs GBP 29,000 for new applications), the relationship evidence depth required, and eligibility for ILR. Switching from certain categories (e.g., Visitor) is not permitted under the Immigration Rules. The UKVI form asks about current visa type but does not assess the strategic implications of the specific route."
+    },
+
+    {
+      "id": "PIU-02",
+      "category": "Relationship Continuity",
+      "question": "How will the couple demonstrate that the relationship is genuine and subsisting since the last grant of leave?",
+      "type": "multiSelect",
+      "options": [
+        "Continuous cohabitation at the same address throughout",
+        "Joint tenancy agreement or mortgage in both names",
+        "Joint bank account or regular financial support between partners",
+        "Correspondence addressed to both at the same address (council tax, utilities, HMRC)",
+        "Children born or adopted during the relationship",
+        "Evidence of shared social life (photos, holidays, family events)",
+        "GP registration at the same address",
+        "Period of separation occurred — with explanation"
+      ],
+      "required": true,
+      "rationale": "For in-country extensions, the ECO focuses on whether the relationship has been continuously genuine since the last grant of leave. A period of separation, change of address without the partner, or lack of joint financial evidence raises concerns. The UKVI form captures the partner's address but does not assess the depth and continuity of cohabitation evidence."
+    },
+
+    {
+      "id": "PIU-03",
+      "category": "Financial Requirement",
+      "question": "Does the sponsor currently receive any specified disability or carer's benefits that would exempt the applicant from the minimum income requirement?",
+      "type": "select",
+      "options": [
+        "No — sponsor does not receive specified benefits",
+        "Yes — Personal Independence Payment (PIP)",
+        "Yes — Disability Living Allowance (DLA)",
+        "Yes — Carer's Allowance",
+        "Yes — Attendance Allowance",
+        "Yes — Armed Forces Independence Payment or War Pension",
+        "Yes — other specified benefit (Police Injury Pension, Adult Disability Payment, etc.)",
+        "Unsure whether the benefit qualifies"
+      ],
+      "required": true,
+      "rationale": "If the sponsor receives a specified disability or carer's benefit, the minimum income requirement (GBP 29,000 or GBP 18,600) is entirely waived. Instead, the couple must only show they can adequately support themselves without recourse to additional public funds. This fundamentally changes the financial evidence strategy. The UKVI form asks about benefits but does not clearly assess whether the exemption applies."
+    },
+
+    {
+      "id": "PIU-04",
+      "category": "Financial Requirement",
+      "question": "Which financial category will be relied upon to meet the minimum income requirement?",
+      "type": "select",
+      "options": [
+        "Category A — Sponsor or applicant's salaried employment (6+ months with same employer)",
+        "Category B — Salaried employment (variable income, 12-month average)",
+        "Category C — Non-employment income (pension, rental, dividends)",
+        "Category D — Cash savings (above the required threshold)",
+        "Category F — Self-employment income",
+        "Combination of categories",
+        "Not applicable — exempt due to specified benefits (PIU-03)"
+      ],
+      "required": true,
+      "dependsOn": {
+        "questionId": "PIU-03",
+        "value": "No — sponsor does not receive specified benefits"
+      },
+      "rationale": "For in-country extensions, both the applicant's and the sponsor's income can be combined. The financial category determines the specific evidence requirements (6 months of payslips and bank statements for Cat A, 12 months for Cat B, audited accounts for Cat F). The UKVI form captures income amounts but does not guide which category's evidence rules apply."
+    },
+
+    {
+      "id": "PIU-05",
+      "category": "Financial Complications",
+      "question": "Are there any complications with the financial evidence (e.g., recent job change, self-employment, gaps in employment, zero-hours contract)?",
+      "type": "select",
+      "options": [
+        "No complications — straightforward salaried employment throughout",
+        "Recent job change (within last 6 months) — affecting Category A eligibility",
+        "Self-employed with complex accounts or mixed income streams",
+        "Zero-hours or variable-hours contract",
+        "Maternity/paternity leave or sick leave during the evidence period",
+        "Cash-in-hand or informal employment",
+        "Employment gap — period of unemployment during the evidence window"
+      ],
+      "required": true,
+      "dependsOn": {
+        "questionId": "PIU-03",
+        "value": "No — sponsor does not receive specified benefits"
+      },
+      "rationale": "Financial complications are the leading cause of FLR(M) refusals. A recent job change can force a switch from Category A to Category B, requiring 12 months of evidence instead of 6. Variable-hours contracts and maternity leave create gaps that ECOs scrutinise. The UKVI form captures income figures but not the complexity factors that determine evidence compliance."
+    },
+
+    {
+      "id": "PIU-06",
+      "category": "Accommodation",
+      "question": "Is the current accommodation adequate for the applicant, sponsor, and any dependants without additional recourse to public funds?",
+      "type": "select",
+      "options": [
+        "Own home (mortgage) — adequate space for household",
+        "Rented property — tenancy in applicant's or sponsor's name, adequate space",
+        "Living with family or friends — not paying rent, adequate space",
+        "Social housing or council property",
+        "Accommodation may be overcrowded or inadequate",
+        "Temporary or unstable accommodation situation"
+      ],
+      "required": true,
+      "rationale": "The accommodation requirement (Section EX.1/E-LTRP.3.4) requires that the couple can be adequately accommodated without the property being overcrowded. Living in social housing or overcrowded conditions can trigger refusal. The UKVI form asks for the address but does not assess adequacy, bedroom count relative to household size, or housing stability."
+    },
+
+    {
+      "id": "PIU-07",
+      "category": "Dependants & Children",
+      "question": "Are there children involved in this case, and what are their circumstances?",
+      "type": "select",
+      "options": [
+        "No children",
+        "Children of this relationship — all British citizens",
+        "Children of this relationship — applying as dependants",
+        "Applicant has children from a previous relationship — in the UK",
+        "Applicant has children from a previous relationship — overseas",
+        "Sponsor has children from a previous relationship — in the household",
+        "Complex family structure — children from both sides or blended family"
+      ],
+      "required": true,
+      "rationale": "Children's circumstances directly affect the financial threshold (additional GBP 3,800 for the first non-British/settled child, GBP 2,400 for each subsequent child), accommodation adequacy assessment, and may provide alternative grounds for leave under Section EX.1 (best interests of a qualifying child). The UKVI form asks for child details but does not assess the strategic implications for the case."
+    },
+
+    {
+      "id": "PIU-08",
+      "category": "Previous Partners",
+      "question": "Do either the applicant or the sponsor have previous partners (marriages, civil partnerships, or significant relationships)?",
+      "type": "select",
+      "options": [
+        "Neither has previous partners",
+        "Applicant has a previous partner — divorce finalised, no ongoing complications",
+        "Applicant has a previous partner — divorce pending or overseas decree not yet recognised",
+        "Sponsor has a previous partner — no complications",
+        "Sponsor has previously sponsored a partner visa for a different person",
+        "Both have previous partners — no complications",
+        "Complex history — multiple previous relationships or unresolved legal status"
+      ],
+      "required": true,
+      "rationale": "Previous partner history affects multiple aspects: unresolved divorces can prevent marriage recognition, overseas divorce decrees may need UK recognition, and a sponsor who has previously sponsored a partner visa within the last 5 years triggers additional scrutiny. The UKVI form asks about previous marriages but does not assess the strategic risk of serial sponsorship or unrecognised divorces."
+    },
+
+    {
+      "id": "PIU-09",
+      "category": "Suitability / Immigration History",
+      "question": "Are there any immigration history issues, suitability concerns, or character issues that could affect this application?",
+      "type": "select",
+      "options": [
+        "No issues — clean immigration history and no character concerns",
+        "Previous visa overstay — within the 28-day grace period, since regularised",
+        "Previous visa overstay — beyond 28 days, now on a valid visa",
+        "Previously worked in breach of visa conditions",
+        "Previous application refused on credibility or suitability grounds",
+        "Criminal conviction (applicant or sponsor) — spent or unspent",
+        "Ongoing Home Office investigation or enforcement action"
+      ],
+      "required": true,
+      "rationale": "Suitability assessment under Section S-LTR of Appendix FM can result in mandatory refusal regardless of how strong the relationship and financial evidence is. Previous breaches of immigration conditions, even if now regularised, must be disclosed and managed strategically. Criminal convictions of either party can trigger the 'undesirable' test. The UKVI form asks general character questions but does not probe for the specific risk patterns that affect FLR(M) decisions."
+    },
+
+    {
+      "id": "PIU-10",
+      "category": "Document Ownership — Multi-Entity",
+      "question": "How many individuals' documents will be uploaded for this application?",
+      "type": "select",
+      "options": [
+        "Applicant + UK sponsor — two people's documents (passports, financial evidence, status evidence)",
+        "Applicant + UK sponsor + dependant children — three or more individuals' documents",
+        "Applicant + UK sponsor + children + other household members — documents proving accommodation adequacy",
+        "Applicant + UK sponsor + sponsor's ex-partner — includes divorce/custody documents from a third party"
+      ],
+      "required": true,
+      "rationale": "In-country partner applications always involve at least two people's documents (applicant and sponsor), and frequently more. The most confusion-prone scenarios are: (1) applicant's BRP/passport vs sponsor's passport/BRP — both are ID documents but map to different schema sections; (2) applicant's payslips vs sponsor's payslips — both may be present if using combined income, and misattribution breaks the financial category calculation; (3) cohabitation evidence (utility bills, council tax) addressed to different people at the same address — must be linked as relationship evidence, not confused with individual identity; (4) children's birth certificates — must be associated with the correct parent; (5) sponsor's ex-partner's divorce decree — must not be attributed to the applicant."
+    },
+
+    {
+      "id": "PIU-11",
+      "category": "Document Ownership — Financial",
+      "question": "Whose financial documents (payslips, bank statements, P60s, tax returns, employer letters) will be provided, and are there any joint accounts?",
+      "type": "multiSelect",
+      "options": [
+        "Sponsor's payslips and personal bank statements only",
+        "Applicant's payslips and personal bank statements only",
+        "Both sponsor's and applicant's separate financial documents (combined income)",
+        "Joint bank account(s) between applicant and sponsor",
+        "Sponsor's self-employment accounts, SA302, and company bank statements",
+        "Savings evidence from either or both parties",
+        "Previous employer's documents (if job changed during evidence period)"
+      ],
+      "required": true,
+      "rationale": "FLR(M) applications can rely on the applicant's income, the sponsor's income, or both combined. When both parties submit payslips and bank statements, the AI must correctly attribute each document to the right person and the right financial category. Joint accounts require special handling — they count as evidence for whichever party claims them but must not be double-counted. If the sponsor changed jobs, payslips from the previous employer must be distinguished from the current employer and attributed to the correct time period. Employer letters from different companies must be linked to the correct employment period."
+    },
+
+    {
+      "id": "PIU-12",
+      "category": "Document Ownership — Cohabitation Evidence",
+      "question": "Will cohabitation evidence documents (utility bills, council tax, tenancy agreements, bank correspondence) be in different names?",
+      "type": "select",
+      "options": [
+        "All in joint names or same address — straightforward",
+        "Some in applicant's name, some in sponsor's name — same address",
+        "Tenancy/mortgage in sponsor's name only — applicant's name on other correspondence",
+        "Documents span multiple addresses — couple moved during the qualifying period",
+        "Some documents in a third party's name (e.g., landlord, family member the couple lives with)"
+      ],
+      "required": true,
+      "rationale": "Cohabitation evidence for FLR(M) typically involves documents in different names at the same address. The AI must understand that a council tax bill in the sponsor's name and a bank statement in the applicant's name at the same address are both evidence of cohabitation — not documents belonging to two separate applications. When the couple has moved addresses, documents from the old and new address must be associated with the correct time period. Documents in a third party's name (e.g., parent-in-law who owns the property) must not be confused with applicant or sponsor identity documents."
+    }
+  ]
+}

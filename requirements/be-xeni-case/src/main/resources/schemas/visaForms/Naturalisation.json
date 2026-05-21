@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://api.cosxai.com/schemas/forms/naturalisation/v1.1.0",
+  "type": "object",
+  "title": "UK Naturalisation Application Profile Schema",
+  "description": "Comprehensive schema for automated pre-fill of British naturalisation application, using modular molecules for better maintainability and reduced LLM context",
+  "x-llmHint": "Complete British Naturalisation (AN) application. This is the main schema combining all sections. Match documents for: ILR/settled status proof, passport/ID, residence history (5 years continuous), Life in UK test pass certificate, English language evidence, employment records, character references, travel history showing UK presence, criminal record certificates. Covers Form AN naturalisation application.",
+  "additionalProperties": false,
+  "required": [
+    "biometrics",
+    "immigrationAdviser",
+    "personalDetails",
+    "contactInformation",
+    "addressInformation",
+    "relationship",
+    "identityDocuments",
+    "indefiniteLeave",
+    "nationalInsurance",
+    "lifeInUKTest",
+    "knowledgeOfEnglish",
+    "parentsDetails",
+    "criminalityAndCharacter",
+    "referees",
+    "previousApplications",
+    "employment",
+    "ukArrivalAndTravel",
+    "residenceRequirements"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "relationship": {
+            "properties": {
+              "relationshipStatus": {
+                "const": "Married or a civil partner"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["partnerDetails"]
+      }
+    }
+  ],
+  "properties": {
+    "biometrics": {
+      "$ref": "../molecules/NaturalisationBiometrics.json#/definitions/Biometrics",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "immigrationAdviser": {
+      "$ref": "../molecules/ImmigrationAdviser.json#/definitions/ImmigrationAdviser",
+      "x-section": "application-admin",
+      "x-sectionTitle": "Application Admin",
+      "x-sectionOrder": 9
+    },
+    "personalDetails": {
+      "$ref": "../molecules/Base.json#/definitions/PersonalDetails",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "contactInformation": {
+      "$ref": "../molecules/NaturalisationContact.json#/definitions/ContactInformation",
+      "x-section": "contact-address",
+      "x-sectionTitle": "Contact & Address",
+      "x-sectionOrder": 2
+    },
+    "addressInformation": {
+      "$ref": "../molecules/NaturalisationAddress.json#/definitions/AddressInformation",
+      "x-section": "contact-address",
+      "x-sectionTitle": "Contact & Address",
+      "x-sectionOrder": 2
+    },
+    "relationship": {
+      "$ref": "../molecules/NaturalisationRelationship.json#/definitions/Relationship",
+      "x-section": "relationship-family",
+      "x-sectionTitle": "Relationship & Family",
+      "x-sectionOrder": 3
+    },
+    "identityDocuments": {
+      "$ref": "../molecules/Base.json#/definitions/IdentityDocuments",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "indefiniteLeave": {
+      "$ref": "../molecules/NaturalisationIndefiniteLeave.json#/definitions/IndefiniteLeave",
+      "x-section": "settlement-status",
+      "x-sectionTitle": "Settlement Status",
+      "x-sectionOrder": 4
+    },
+    "nationalInsurance": {
+      "$ref": "../molecules/NationalInsurance.json#/definitions/NationalInsurance",
+      "x-section": "settlement-status",
+      "x-sectionTitle": "Settlement Status",
+      "x-sectionOrder": 4
+    },
+    "lifeInUKTest": {
+      "$ref": "../molecules/NaturalisationKnowledge.json#/definitions/LifeInUKTest",
+      "x-section": "knowledge-requirements",
+      "x-sectionTitle": "Knowledge Requirements",
+      "x-sectionOrder": 5
+    },
+    "knowledgeOfEnglish": {
+      "$ref": "../molecules/NaturalisationKnowledge.json#/definitions/KnowledgeOfEnglish",
+      "x-section": "knowledge-requirements",
+      "x-sectionTitle": "Knowledge Requirements",
+      "x-sectionOrder": 5
+    },
+    "parentsDetails": {
+      "$ref": "../molecules/Family.json#/definitions/ParentDetails",
+      "x-section": "relationship-family",
+      "x-sectionTitle": "Relationship & Family",
+      "x-sectionOrder": 3
+    },
+    "criminalityAndCharacter": {
+      "$ref": "../molecules/Character.json#/definitions/CriminalityAndCharacter",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 8
+    },
+    "referees": {
+      "$ref": "../molecules/NaturalisationReferees.json#/definitions/Referees",
+      "x-section": "application-admin",
+      "x-sectionTitle": "Application Admin",
+      "x-sectionOrder": 9
+    },
+    "previousApplications": {
+      "$ref": "../molecules/NaturalisationHistory.json#/definitions/PreviousApplications",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 8
+    },
+    "partnerDetails": {
+      "$ref": "../molecules/NaturalisationRelationship.json#/definitions/PartnerDetails",
+      "x-section": "relationship-family",
+      "x-sectionTitle": "Relationship & Family",
+      "x-sectionOrder": 3,
+      "x-ui:dependencies": [
+        {
+          "field": "relationship.relationshipStatus",
+          "value": "Married or a civil partner"
+        }
+      ]
+    },
+    "employment": {
+      "$ref": "../molecules/NaturalisationEmployment.json#/definitions/Employment",
+      "x-section": "employment",
+      "x-sectionTitle": "Employment",
+      "x-sectionOrder": 7
+    },
+    "ukArrivalAndTravel": {
+      "$ref": "../molecules/NaturalisationTravel.json#/definitions/UKArrivalAndTravel",
+      "x-section": "residence-travel",
+      "x-sectionTitle": "Residence & Travel",
+      "x-sectionOrder": 6
+    },
+    "residenceRequirements": {
+      "$ref": "../molecules/NaturalisationResidence.json#/definitions/ResidenceRequirements",
+      "x-section": "residence-travel",
+      "x-sectionTitle": "Residence & Travel",
+      "x-sectionOrder": 6
+    }
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pre-Assessment Questionnaire - Standard Visitor",
+  "description": "Case-level risk assessment for UK Standard Visitor Visa applications. Captures visit purpose specifics, financial credibility, ties to home country, immigration risk factors, and multi-entity document disambiguation that UKVI online forms do not adequately assess.",
+  "version": "1.1.0",
+  "visaType": "Visitor",
+
+  "metadata": {
+    "purpose": "Case risk assessment before application processing",
+    "maxQuestions": 10,
+    "estimatedCompletionTime": "4-6 minutes"
+  },
+
+  "questions": [
+    {
+      "id": "VIS-01",
+      "category": "Visit Purpose",
+      "question": "What is the primary purpose of the visit, and does it involve any activity that requires a different visa category?",
+      "type": "select",
+      "options": [
+        "Tourism — general sightseeing and leisure",
+        "Family visit — visiting relatives or partner in the UK",
+        "Business — attending meetings, conferences, or training (no employment)",
+        "Medical treatment — private medical care at a UK facility",
+        "Short-term study — course of up to 6 months",
+        "Academic visitor — lecturing, research, or examining",
+        "Permitted paid engagement — invited expert for a specific event",
+        "Transit — passing through the UK to another destination",
+        "Marriage or civil partnership visit"
+      ],
+      "required": true,
+      "rationale": "The UKVI form asks for the visit reason but does not assess whether the stated activities are truly permitted under the Standard Visitor rules. Applicants frequently misclassify their purpose — e.g., attending a paid conference requires a Permitted Paid Engagement, not a standard visit. Marriage visits require a Marriage Visitor visa. Incorrect classification leads to refusal or illegal activity."
+    },
+
+    {
+      "id": "VIS-02",
+      "category": "Financial Credibility",
+      "question": "Who is funding the trip, and how will the applicant demonstrate they can support themselves during the stay?",
+      "type": "select",
+      "options": [
+        "Self-funded — applicant has sufficient personal savings and income",
+        "Funded by UK-based host — host will provide accommodation and living expenses",
+        "Funded by employer — business trip covered by employer",
+        "Funded by family member (not UK-based) — parent, spouse, or other relative",
+        "Mixed funding — combination of personal funds and third-party support",
+        "Funding situation unclear or insufficient"
+      ],
+      "required": true,
+      "rationale": "Financial credibility is assessed by the ECO not just on the amount of funds but on the plausibility of the funding source relative to the applicant's circumstances. The UKVI form asks about income but does not assess whether the declared income is consistent with the applicant's employment and country. Third-party funding requires additional evidence (sponsor undertaking) that applicants often fail to provide."
+    },
+
+    {
+      "id": "VIS-03",
+      "category": "UK Host / Accommodation",
+      "question": "Where will the applicant stay in the UK, and what is their relationship to any UK-based host?",
+      "type": "select",
+      "options": [
+        "Staying with a close family member (parent, sibling, child) who is a British citizen or settled",
+        "Staying with a close family member who is on a temporary visa",
+        "Staying with a friend or distant relative",
+        "Staying in a hotel or serviced accommodation (booking confirmed)",
+        "Staying in a hotel or serviced accommodation (not yet booked)",
+        "No accommodation arrangements confirmed"
+      ],
+      "required": true,
+      "rationale": "The relationship to the UK host and their immigration status affects the credibility assessment. A visit to a partner raises concerns about immigration intent (potential switch to a family visa). Unconfirmed accommodation weakens the application. The UKVI form captures the address but not the host relationship dynamics."
+    },
+
+    {
+      "id": "VIS-04",
+      "category": "Ties to Home Country",
+      "question": "What ties does the applicant have to their home country that demonstrate they will leave the UK at the end of the visit?",
+      "type": "multiSelect",
+      "options": [
+        "Stable employment — salaried position with documented employment history",
+        "Self-employed — owns or operates a business",
+        "Property ownership — owns residential property in home country",
+        "Dependent family members — children or elderly parents who rely on the applicant",
+        "Currently studying — enrolled in an academic programme with evidence",
+        "Significant financial assets in home country",
+        "Limited ties — none of the above apply"
+      ],
+      "required": true,
+      "rationale": "The ECO's primary concern for visitor applications is whether the applicant is a genuine visitor who will leave at the end of their stay (Immigration Rules V 4.2). The UKVI form asks about employment and assets but does not assess the overall strength of ties. Applicants with weak ties (young, single, unemployed, from high-refusal-rate countries) face disproportionate refusal rates and need stronger supporting evidence."
+    },
+
+    {
+      "id": "VIS-05",
+      "category": "Previous UK Travel History",
+      "question": "What is the applicant's UK and international travel history?",
+      "type": "select",
+      "options": [
+        "Has visited the UK before and complied with all visa conditions",
+        "Has visited other countries (Schengen, US, Canada, Australia) with good compliance",
+        "Has international travel history but no previous UK visits",
+        "No previous international travel — first-time traveller",
+        "Has previously overstayed or had a visa issue in the UK or elsewhere"
+      ],
+      "required": true,
+      "rationale": "A clean travel history, particularly to countries with strict immigration controls, significantly strengthens a visitor application. First-time travellers from high-refusal-rate countries face greater scrutiny. The UKVI form captures previous UK visit dates but does not assess the overall travel profile or compliance pattern."
+    },
+
+    {
+      "id": "VIS-06",
+      "category": "Previous Refusal / Immigration History",
+      "question": "Has the applicant ever been refused a visa (UK or any other country), refused entry, deported, or had any adverse immigration decision?",
+      "type": "select",
+      "options": [
+        "No previous refusals or adverse immigration history",
+        "Previous UK visa refusal — visitor category, straightforward reasons",
+        "Previous UK visa refusal — on credibility or deception grounds",
+        "Previous refusal from another country (Schengen, US, Canada, Australia)",
+        "Previous overstay, deportation, or removal from any country",
+        "Multiple previous refusals across different countries"
+      ],
+      "required": true,
+      "rationale": "Previous refusals must be disclosed and directly influence the ECO's credibility assessment. A refusal on deception grounds (Section 320/322) triggers mandatory refusal and potential re-entry bans. The UKVI form asks whether there have been previous refusals but does not assess the severity or implications. Non-disclosure of previous refusals is itself grounds for refusal."
+    },
+
+    {
+      "id": "VIS-07",
+      "category": "Immigration Intent Risk",
+      "question": "Are there any factors that may raise concerns about the applicant's intention to leave the UK after the visit?",
+      "type": "select",
+      "options": [
+        "No concerns — clear purpose, strong ties, and return plans",
+        "Has a partner or fiancé(e) in the UK (potential family route switch risk)",
+        "Has previously made frequent or extended visits to the UK",
+        "Has submitted a long-term visa application that is pending or was recently refused",
+        "Is visiting from a country with a high visa refusal rate",
+        "Has expressed interest in living or working in the UK"
+      ],
+      "required": true,
+      "rationale": "ECOs assess whether the applicant is using a visit visa as a stepping stone to settlement. Factors such as having a UK-based partner, frequent visits, or a pending long-term application raise red flags. The UKVI form does not directly ask about settlement intent but ECOs will infer it from the application pattern."
+    },
+
+    {
+      "id": "VIS-08",
+      "category": "Duration & Itinerary",
+      "question": "How long does the applicant plan to stay, and is a detailed itinerary available?",
+      "type": "select",
+      "options": [
+        "Short visit (1-2 weeks) with clear itinerary",
+        "Medium visit (2-4 weeks) with general plans",
+        "Extended visit (1-3 months) with justification for length",
+        "Long visit (3-6 months) — approaching maximum permitted stay",
+        "No clear duration or return date"
+      ],
+      "required": true,
+      "rationale": "Extended visits approaching the 6-month maximum raise credibility concerns, particularly for applicants with weak ties to their home country. The UKVI form captures intended arrival and departure dates but does not assess whether the proposed duration is proportionate to the stated purpose."
+    },
+
+    {
+      "id": "VIS-09",
+      "category": "Document Ownership — Multi-Entity",
+      "question": "Will documents from multiple individuals be uploaded (e.g., applicant's documents plus a UK host's or financial sponsor's documents)?",
+      "type": "select",
+      "options": [
+        "Applicant only — all documents belong to the applicant",
+        "Applicant + UK host — host's passport/ID and/or invitation letter included",
+        "Applicant + financial sponsor — sponsor's bank statements and/or employment letter included",
+        "Applicant + UK host + financial sponsor (if different from host)",
+        "Applicant + travel companions — group application with shared itinerary documents"
+      ],
+      "required": true,
+      "rationale": "Visitor applications frequently include documents from third parties: a UK host's passport copy and invitation letter, a financial sponsor's bank statements, or a travel companion's itinerary. Without upfront entity declaration, AI extraction cannot determine whether a bank statement belongs to the applicant or the UK sponsor, or whether a passport scan is the applicant's or the host's proof of status. This is particularly confusing when the financial sponsor and the UK host are different people."
+    },
+
+    {
+      "id": "VIS-10",
+      "category": "Document Ownership — Financial",
+      "question": "Whose financial documents (bank statements, payslips, tax returns) will be provided as evidence of funds?",
+      "type": "multiSelect",
+      "options": [
+        "Applicant's own bank statements and employment evidence",
+        "UK host's bank statements (proving they can support the applicant)",
+        "Third-party financial sponsor's bank statements (non-UK based family member)",
+        "Employer's letter confirming trip funding",
+        "Joint account shared between applicant and spouse/partner"
+      ],
+      "required": true,
+      "rationale": "Visitor visa financial evidence commonly comes from multiple sources: the applicant's own funds, a UK host undertaking to support them, an overseas family member sponsoring the trip, or an employer covering business travel costs. Each source has different evidence requirements and the documents must be correctly attributed. Mixing up the applicant's bank statements with the sponsor's is a common processing error that delays or weakens applications."
+    }
+  ]
+}

@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Management System - Modular Architecture</title>
+
+    <!-- Base URL for relative paths - UI routes through Spring Gateway -->
+    <base href="/api/legalcase/ui">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+          rel="stylesheet">
+
+    <!-- External Libraries -->
+    <link rel="stylesheet" href="https://unpkg.com/jsoneditor@9.10.4/dist/jsoneditor.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@json-editor/json-editor@2.10.0/dist/jsoneditor.min.css">
+
+    <!-- Base CSS - Order matters! -->
+    <link rel="stylesheet" href="css/base/variables.css">
+    <link rel="stylesheet" href="css/base/reset.css">
+
+    <!-- Component CSS -->
+    <link rel="stylesheet" href="css/components/buttons.css">
+    <link rel="stylesheet" href="css/components/forms.css">
+    <link rel="stylesheet" href="css/components/cards.css">
+
+    <!-- Layout CSS -->
+    <link rel="stylesheet" href="css/layouts/grid.css">
+    <link rel="stylesheet" href="css/layouts/header.css">
+
+    <!-- Module CSS -->
+    <link rel="stylesheet" href="css/modules/prompt-management.css">
+    <link rel="stylesheet" href="css/modules/schema-management.css">
+    <link rel="stylesheet" href="css/modules/file-upload.css">
+    <link rel="stylesheet" href="css/modules/dashboard.css">
+    <link rel="stylesheet" href="css/modules/legal-rule-management.css">
+
+    <!-- Theme Support -->
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#667eea">
+</head>
+<body>
+<!-- Loading Screen -->
+<div id="loading-screen" class="loading-screen">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <h2>Loading Application...</h2>
+        <p>Initializing modules and components</p>
+    </div>
+</div>
+
+<!-- Application Header -->
+<header class="app-header">
+    <div class="header-content">
+        <div class="header-brand">
+            <h1>🤖 Prompt Management System</h1>
+            <p>AI-Powered Legal Case Processing</p>
+        </div>
+
+        <nav class="header-nav">
+            <button class="nav-btn" data-route="/home" title="Home">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-text">Home</span>
+            </button>
+            <button class="nav-btn" data-route="/prompts" title="Prompt Management (Ctrl+1)">
+                <span class="nav-icon">📝</span>
+                <span class="nav-text">Prompts</span>
+            </button>
+            <button class="nav-btn" data-route="/schemas" title="Schema Workspace (Ctrl+2)">
+                <span class="nav-icon">📋</span>
+                <span class="nav-text">Schemas</span>
+            </button>
+            <button class="nav-btn" data-route="/legal-rules" title="Legal Rules Management (Ctrl+3)">
+                <span class="nav-icon">⚖️</span>
+                <span class="nav-text">Legal Rules</span>
+            </button>
+        </nav>
+
+        <div class="header-actions">
+            <button id="theme-toggle" class="btn btn-ghost btn-circle" title="Toggle Theme">
+                <span class="theme-icon">🌙</span>
+            </button>
+            <button id="fullscreen-toggle" class="btn btn-ghost btn-circle" title="Toggle Fullscreen">
+                <span>⛶</span>
+            </button>
+
+            <!-- User Menu -->
+            <div class="user-menu" id="userMenu">
+                <button id="userMenuButton" class="btn btn-ghost user-menu-button" title="User Menu">
+                    <span class="user-avatar">👤</span>
+                    <span class="user-name" id="userName">Loading...</span>
+                    <span class="dropdown-arrow">▼</span>
+                </button>
+                <div class="user-menu-dropdown" id="userMenuDropdown" style="display: none;">
+                    <div class="user-info">
+                        <div class="user-email" id="userEmail">-</div>
+                        <div class="user-workspace" id="userWorkspace">Workspace: -</div>
+                    </div>
+                    <div class="menu-divider"></div>
+                    <button class="menu-item" id="logoutButton">
+                        <span class="menu-icon">🚪</span>
+                        <span class="menu-text">Logout</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Main Application Content -->
+<main class="app-main">
+    <div class="container">
+        <!-- Breadcrumb Navigation -->
+        <nav class="breadcrumb" id="breadcrumb">
+            <span class="breadcrumb-item" data-route="/home" style="cursor: pointer;">Home</span>
+        </nav>
+
+        <!-- Main Content Area -->
+        <div id="main-content" class="main-content">
+            <!-- Dashboard Home -->
+            <div class="dashboard-home">
+                <!-- Dashboard Header -->
+                <div class="dashboard-header">
+                    <div class="dashboard-title">
+                        <h1>🏠 Dashboard</h1>
+                        <p class="dashboard-subtitle">System overview and quick actions</p>
+                    </div>
+                    <div class="dashboard-actions">
+                        <button id="refreshDashboard" class="btn btn-outline btn-sm">
+                            🔄 Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Key Metrics Cards -->
+                <div class="metrics-grid">
+                    <div class="metric-card execution-card">
+                        <div class="metric-header">
+                            <div class="metric-icon">🚀</div>
+                            <div class="metric-info">
+                                <h3>Executions</h3>
+                                <p class="metric-subtitle">Total</p>
+                            </div>
+                        </div>
+                        <div class="metric-value">
+                            <span id="totalExecutions" class="metric-number">-</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card success-card">
+                        <div class="metric-header">
+                            <div class="metric-icon">✅</div>
+                            <div class="metric-info">
+                                <h3>Success Rate</h3>
+                                <p class="metric-subtitle">Weekly</p>
+                            </div>
+                        </div>
+                        <div class="metric-value">
+                            <span id="successRate" class="metric-number">-</span>
+                            <span class="metric-unit">%</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card performance-card">
+                        <div class="metric-header">
+                            <div class="metric-icon">⚡</div>
+                            <div class="metric-info">
+                                <h3>Response Time</h3>
+                                <p class="metric-subtitle">Average</p>
+                            </div>
+                        </div>
+                        <div class="metric-value">
+                            <span id="avgDuration" class="metric-number">-</span>
+                            <span class="metric-unit">ms</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card cost-card">
+                        <div class="metric-header">
+                            <div class="metric-icon">🔢</div>
+                            <div class="metric-info">
+                                <h3>Token Usage</h3>
+                                <p class="metric-subtitle">Total & Saved</p>
+                            </div>
+                        </div>
+                        <div class="cost-breakdown">
+                            <div class="cost-item">
+                                <div class="cost-label">Total</div>
+                                <div class="cost-value">
+                                    <span id="totalTokens" class="metric-number">-</span>
+                                </div>
+                            </div>
+                            <div class="cost-divider">vs</div>
+                            <div class="cost-item">
+                                <div class="cost-label">Saved (Cache)</div>
+                                <div class="cost-value cost-saved-highlight">
+                                    <span id="tokensSavedFromCache" class="metric-number">-</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cache-hit-info">
+                            <span class="cache-icon">⚡</span>
+                            <span class="cache-text">Cache: </span>
+                            <span id="cacheHitRate" class="cache-rate">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <h2>Quick Actions</h2>
+                    </div>
+                    <div class="quick-actions-simple">
+                        <div class="action-card-simple" data-route="/prompts" data-action="execute">
+                            <div class="action-icon">🚀</div>
+                            <div class="action-content">
+                                <h3>Execute Prompt</h3>
+                                <p>Run AI analysis</p>
+                            </div>
+                        </div>
+
+                        <div class="action-card-simple" data-route="/prompts" data-action="create">
+                            <div class="action-icon">📝</div>
+                            <div class="action-content">
+                                <h3>Create Template</h3>
+                                <p>Build new prompt</p>
+                            </div>
+                        </div>
+
+                        <div class="action-card-simple" data-route="/schemas">
+                            <div class="action-icon">📋</div>
+                            <div class="action-content">
+                                <h3>Manage Schemas</h3>
+                                <p>Edit data models</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Schema Workspace Interface -->
+<div id="schema-workspace" class="module-interface" style="display: none;">
+    <div class="container">
+        <!-- Schema Workspace Header -->
+        <div class="workspace-header">
+            <div class="workspace-title">
+                <h1>📋 Schema Workspace</h1>
+                <p class="workspace-description">Complete schema management with visual tools, templates, and
+                    validation</p>
+            </div>
+            <div class="workspace-actions">
+                <button id="newSchema" class="btn btn-primary">
+                    ➕ New Schema
+                </button>
+                <button id="importSchema" class="btn btn-outline">
+                    📄 Import
+                </button>
+                <button id="exportSchema" class="btn btn-outline">
+                    💾 Export
+                </button>
+            </div>
+        </div>
+
+        <!-- Schema Workspace Tabs -->
+        <div class="workspace-tabs">
+            <button class="tab-btn active" data-schema-tab="library">
+                <span class="tab-icon">📚</span>
+                <span class="tab-text">Schema Library</span>
+            </button>
+            <button class="tab-btn" data-schema-tab="builder">
+                <span class="tab-icon">🔧</span>
+                <span class="tab-text">Visual Builder</span>
+            </button>
+            <button class="tab-btn" data-schema-tab="validator">
+                <span class="tab-icon">✅</span>
+                <span class="tab-text">Validator</span>
+            </button>
+            <button class="tab-btn" data-schema-tab="templates">
+                <span class="tab-icon">📄</span>
+                <span class="tab-text">Templates</span>
+            </button>
+        </div>
+
+        <!-- Tab Contents -->
+        <div class="workspace-content">
+            <!-- Schema Library Tab -->
+            <div class="tab-content" data-tab-content="library" style="display: block;">
+                <div class="library-header">
+                    <div class="library-search">
+                        <input type="text" id="schemaSearch" class="search-input" placeholder="🔍 Search schemas...">
+                        <select id="schemaVisaTypeFilter" class="filter-select">
+                            <option value="">All Visa Types</option>
+                            <option value="SKILLED_WORKER">Skilled Worker</option>
+                            <option value="STUDENT_VISA">Student Visa</option>
+                            <option value="TOURIST_VISA">Tourist Visa</option>
+                            <option value="BUSINESS_VISA">Business Visa</option>
+                            <option value="FAMILY_REUNION">Family Reunion</option>
+                            <option value="WORK_PERMIT">Work Permit</option>
+                        </select>
+                        <select id="schemaStatusFilter" class="filter-select">
+                            <option value="">All Status</option>
+                            <option value="active">✅ Active</option>
+                            <option value="inactive">⏸️ Inactive</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Schema Form -->
+                <div class="schema-form-container">
+                    <form id="schemaForm" class="schema-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="schemaFormName" class="form-label">Schema Name *</label>
+                                <input type="text" id="schemaFormName" class="form-input"
+                                       placeholder="Enter schema name..." required>
+                            </div>
+                            <div class="form-group">
+                                <label for="schemaFormVisaType" class="form-label">Visa Type *</label>
+                                <select id="schemaFormVisaType" class="form-select" required>
+                                    <option value="">Select visa type...</option>
+                                    <option value="SKILLED_WORKER">Skilled Worker</option>
+                                    <option value="STUDENT_VISA">Student Visa</option>
+                                    <option value="TOURIST_VISA">Tourist Visa</option>
+                                    <option value="BUSINESS_VISA">Business Visa</option>
+                                    <option value="FAMILY_REUNION">Family Reunion</option>
+                                    <option value="WORK_PERMIT">Work Permit</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="schemaFormVersion" class="form-label">Version *</label>
+                                <input type="text" id="schemaFormVersion" class="form-input" placeholder="e.g., 1.0"
+                                       required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group form-group-full">
+                                <label for="schemaFormDescription" class="form-label">Description</label>
+                                <textarea id="schemaFormDescription" class="form-textarea" rows="3"
+                                          placeholder="Describe this schema..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="schemaFormActive" checked>
+                                    <span class="checkmark"></span>
+                                    Active Schema
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- JSON Editors -->
+                        <div class="json-editors-section">
+                            <div class="json-editor-tabs">
+                                <button type="button" class="json-tab-btn active" data-json-tab="template">
+                                    📄 JSON Template
+                                </button>
+                                <button type="button" class="json-tab-btn" data-json-tab="schema">
+                                    📋 JSON Schema
+                                </button>
+                                <button type="button" class="json-tab-btn" data-json-tab="dummy">
+                                    🎲 Dummy Data
+                                </button>
+                            </div>
+
+                            <div class="json-editor-content">
+                                <div class="json-tab-pane active" data-json-content="template">
+                                    <div class="json-editor-toolbar">
+                                        <div class="json-editor-info">
+                                            <span class="json-file-info">Lines: <span
+                                                    id="templateLineCount">0</span></span>
+                                            <span class="json-size-info">Size: <span
+                                                    id="templateSize">0</span> chars</span>
+                                        </div>
+                                        <div class="json-editor-actions">
+                                            <button type="button" class="json-control-btn"
+                                                    onclick="formatJson('template')" title="Format JSON">
+                                                🎨 Format
+                                            </button>
+                                            <button type="button" class="json-control-btn"
+                                                    onclick="validateJson('template')" title="Validate JSON">
+                                                ✅ Validate
+                                            </button>
+                                            <button type="button" class="json-control-btn"
+                                                    onclick="toggleFullscreen('template')" title="Toggle Fullscreen">
+                                                🔍 Fullscreen
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="templateEditorContainer" class="json-editor-container">
+                                        <textarea id="templateJsonTextarea" class="json-textarea"
+                                                  placeholder="JSON Template structure...
+{
+  &quot;personalInfo&quot;: {
+    &quot;firstName&quot;: &quot;string&quot;,
+    &quot;lastName&quot;: &quot;string&quot;,
+    &quot;dateOfBirth&quot;: &quot;date&quot;,
+    &quot;passport&quot;: {
+      &quot;number&quot;: &quot;string&quot;,
+      &quot;expiryDate&quot;: &quot;date&quot;
+    }
+  },
+  &quot;visaInfo&quot;: {
+    &quot;type&quot;: &quot;string&quot;,
+    &quot;purpose&quot;: &quot;string&quot;,
+    &quot;duration&quot;: &quot;string&quot;
+  }
+}"></textarea>
+                                    </div>
+                                </div>
+                                <div class="json-tab-pane" data-json-content="schema">
+                                    <div class="json-editor-toolbar">
+                                        <div class="json-editor-info">
+                                            <span class="json-file-info">Lines: <span
+                                                    id="schemaLineCount">0</span></span>
+                                            <span class="json-size-info">Size: <span
+                                                    id="schemaSize">0</span> chars</span>
+                                        </div>
+                                        <div class="json-editor-actions">
+                                            <button type="button" class="json-control-btn"
+                                                    onclick="formatJson('schema')" title="Format JSON">
+                                                🎨 Format
+                                            </button>
+                                            <button type="button" class="json-control-btn"
+                                                    onclick="validateJson('schema')" title="Validate JSON">
+                                                ✅ Validate
+                                            </button>
+                                            <button type="button" class="json-control-btn"
+                                                    onclick="toggleFullscreen('schema')" title="Toggle Fullscreen">
+                                                🔍 Fullscreen
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="schemaEditorContainer" class="json-editor-container">
+                                        <textarea id="schemaJsonTextarea" class="json-textarea"
+                                                  placeholder="JSON Schema definition...
+{
+  &quot;$schema&quot;: &quot;https://json-schema.org/draft/2020-12/schema&quot;,
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;personalInfo&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;firstName&quot;: { &quot;type&quot;: &quot;string&quot; },
+        &quot;lastName&quot;: { &quot;type&quot;: &quot;string&quot; },
+        &quot;dateOfBirth&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;format&quot;: &quot;date&quot; }
+      },
+      &quot;required&quot;: [&quot;firstName&quot;, &quot;lastName&quot;]
+    }
+  },
+  &quot;required&quot;: [&quot;personalInfo&quot;]
+}"></textarea>
+                                    </div>
+                                </div>
+                                <div class="json-tab-pane" data-json-content="dummy">
+                                    <div class="json-editor-toolbar">
+                                        <div class="json-editor-info">
+                                            <span class="json-file-info">Lines: <span
+                                                    id="dummyLineCount">0</span></span>
+                                            <span class="json-size-info">Size: <span
+                                                    id="dummySize">0</span> chars</span>
+                                        </div>
+                                        <div class="json-editor-actions">
+                                            <button type="button" class="json-control-btn" onclick="formatJson('dummy')"
+                                                    title="Format JSON">
+                                                🎨 Format
+                                            </button>
+                                            <button type="button" class="json-control-btn"
+                                                    onclick="validateJson('dummy')" title="Validate JSON">
+                                                ✅ Validate
+                                            </button>
+                                            <button type="button" class="json-control-btn"
+                                                    onclick="toggleFullscreen('dummy')" title="Toggle Fullscreen">
+                                                🔍 Fullscreen
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="dummyEditorContainer" class="json-editor-container">
+                                        <textarea id="dummyJsonTextarea" class="json-textarea"
+                                                  placeholder="Sample data...
+{
+  &quot;personalInfo&quot;: {
+    &quot;firstName&quot;: &quot;John&quot;,
+    &quot;lastName&quot;: &quot;Doe&quot;,
+    &quot;dateOfBirth&quot;: &quot;1990-01-01&quot;,
+    &quot;passport&quot;: {
+      &quot;number&quot;: &quot;AB123456&quot;,
+      &quot;expiryDate&quot;: &quot;2030-12-31&quot;
+    }
+  },
+  &quot;visaInfo&quot;: {
+    &quot;type&quot;: &quot;SKILLED_WORKER&quot;,
+    &quot;purpose&quot;: &quot;Employment&quot;,
+    &quot;duration&quot;: &quot;2 years&quot;
+  }
+}"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">💾 Save Schema</button>
+                            <button type="button" class="btn btn-outline"
+                                    onclick="window.schemaManager?.clearSchemaForm()">🗑️ Clear Form
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Schemas Grid -->
+                <div class="schemas-section">
+                    <div class="schemas-section-header">
+                        <h3>📚 Schema Library</h3>
+                        <div id="schemaStats" class="schema-stats-container"></div>
+                    </div>
+                    <div id="schemasGrid" class="schemas-grid">
+                        <div class="loading-placeholder">
+                            <div class="loading-spinner"></div>
+                            <p>Loading schemas...</p>
+                        </div>
+                    </div>
+                    <div id="schemaPagination" class="pagination-container"></div>
+                </div>
+            </div>
+
+            <!-- Visual Builder Tab -->
+            <div class="tab-content" data-tab-content="builder" style="display: none;">
+                <div class="builder-header">
+                    <h3>🔧 Visual Schema Builder</h3>
+                    <p>Create schemas visually with drag & drop interface</p>
+                </div>
+                <div id="visualBuilderContainer" class="builder-container">
+                    <!-- Visual builder will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Schema Validator Tab -->
+            <div class="tab-content" data-tab-content="validator" style="display: none;">
+                <div class="validator-header">
+                    <h3>✅ Schema Validator</h3>
+                    <p>Validate schemas and test data against schema definitions</p>
+                </div>
+                <div id="schemaValidatorContainer" class="validator-container">
+                    <!-- Validator will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Schema Templates Tab -->
+            <div class="tab-content" data-tab-content="templates" style="display: none;">
+                <div class="templates-header">
+                    <h3>📄 Schema Templates</h3>
+                    <p>Pre-built schema templates for different visa types</p>
+                </div>
+                <div id="schemaTemplatesContainer" class="templates-container">
+                    <!-- Templates will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Prompt Management Workspace Interface -->
+<div id="prompt-workspace" class="module-interface" style="display: none;">
+    <div class="container">
+        <!-- Prompt Workspace Header -->
+        <div class="workspace-header">
+            <div class="workspace-title">
+                <h1>📝 Prompt Management</h1>
+                <p class="workspace-description">Create, execute, and manage AI prompts with advanced configuration and
+                    file uploads</p>
+            </div>
+            <div class="workspace-actions">
+                <button id="newPrompt" class="btn btn-primary">
+                    ➕ New Prompt
+                </button>
+                <button id="previewPrompt" class="btn btn-outline">
+                    👁️ Preview
+                </button>
+                <button id="clearForm" class="btn btn-outline">
+                    🗑️ Clear
+                </button>
+            </div>
+        </div>
+
+        <!-- Template Library Section (Moved to Top) -->
+        <div class="template-library-section">
+            <h3 class="section-title">📚 Template Library</h3>
+            <div class="template-library-header">
+                <div class="template-search">
+                    <input type="text" id="templateSearch" class="search-input" placeholder="🔍 Search templates...">
+                    <select id="categoryFilter" class="filter-select">
+                        <option value="">All Categories</option>
+                        <option value="OCR_PROCESSING">OCR Processing</option>
+                        <option value="DATA_CLEANING">Data Cleaning</option>
+                        <option value="QUALITY_ASSESSMENT">Quality Assessment</option>
+                        <option value="CLASSIFICATION">Classification</option>
+                        <option value="SUMMARIZATION">Summarization</option>
+                    </select>
+                    <select id="statusFilter" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="ACTIVE">Active</option>
+                        <option value="TESTING">Testing</option>
+                        <option value="INACTIVE">Inactive</option>
+                    </select>
+                </div>
+                <div class="template-actions">
+                    <button id="createTemplate" class="btn btn-primary">
+                        ➕ Create Template
+                    </button>
+                    <button id="refreshTemplates" class="btn btn-outline">
+                        🔄 Refresh
+                    </button>
+                </div>
+            </div>
+            <div id="templatesGrid" class="templates-grid">
+                <!-- Template cards will be rendered here -->
+            </div>
+            <div id="templatePagination" class="pagination-container">
+                <button id="prevPage" class="btn btn-outline" disabled>← Previous</button>
+                <span id="pageInfo" class="page-info">Page 1 of 1</span>
+                <button id="nextPage" class="btn btn-outline" disabled>Next →</button>
+            </div>
+        </div>
+
+        <!-- Prompt Execution Interface -->
+        <div class="prompt-execution-area">
+            <div class="execution-header">
+                <h2 class="execution-title">🚀 Prompt Execution</h2>
+                <p class="execution-subtitle">Configure and execute your AI prompts with advanced parameters and file
+                    attachments</p>
+            </div>
+            <form id="promptForm" class="prompt-form">
+                <!-- Template Selection -->
+                <div class="form-section">
+                    <h3 class="section-title">📋 Template Selection</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="templateName" class="form-label">Template</label>
+                            <select id="templateName" class="form-select">
+                                <option value="">Select a template...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="overrideModel" class="form-label">Model Override</label>
+                            <select id="overrideModel" class="form-select">
+                                <option value="">Use Template Default</option>
+                                <option value="AUTO_SELECT">Auto Select</option>
+                                <option value="GEMINI_FLASH">Gemini Flash</option>
+                                <option value="GEMINI_PRO">Gemini Pro</option>
+                                <option value="OPENAI_GPT4O_MINI">OpenAI GPT-4o Mini</option>
+                                <option value="CLAUDE_SONNET_4">Claude Sonnet 4</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template Content -->
+                <div class="form-section">
+                    <h3 class="section-title">✏️ Prompt Content</h3>
+                    <div class="form-group">
+                        <label for="templateContent" class="form-label">Template Content</label>
+                        <textarea
+                                id="templateContent"
+                                class="form-textarea markdown-editor"
+                                rows="8"
+                                placeholder="Enter your prompt template here... Use {{parameter_name}} for dynamic parameters. Supports Markdown formatting."
+                        ></textarea>
+                    </div>
+                </div>
+
+                <!-- Parameters Section -->
+                <div class="form-section">
+                    <h3 class="section-title">⚙️ Parameters</h3>
+                    <div class="parameters-header">
+                        <button type="button" id="addParameter" class="btn btn-sm btn-outline">
+                            ➕ Add Parameter
+                        </button>
+                        <button type="button" id="collectParameters" class="btn btn-sm btn-outline">
+                            🔍 Auto-Detect
+                        </button>
+                    </div>
+                    <div id="parametersContainer" class="parameters-container">
+                        <!-- Dynamic parameters will be added here -->
+                    </div>
+                </div>
+
+                <!-- File Upload Section -->
+                <div class="form-section">
+                    <h3 class="section-title">📎 File Attachments</h3>
+                    <div id="fileUploadArea" class="file-upload-area">
+                        <div class="upload-dropzone" id="uploadDropzone">
+                            <div class="upload-content">
+                                <div class="upload-icon">📁</div>
+                                <p class="upload-text">Drag & drop files or <strong>click to browse</strong></p>
+                                <p class="upload-hint">Supports: PDF, Word, Excel, CSV, Images (Max 10MB)</p>
+                                <input type="file" id="fileInput" multiple
+                                       accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.gif">
+                            </div>
+                        </div>
+                        <div id="fileList" class="file-list">
+                            <!-- Uploaded files will appear here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Model Configuration Section -->
+                <div class="form-section">
+                    <h3 class="section-title">🎛️ Model Configuration</h3>
+                    <div class="config-presets">
+                        <label class="preset-label">Quick Presets:</label>
+                        <button type="button" class="preset-btn" data-preset="creative">Creative</button>
+                        <button type="button" class="preset-btn" data-preset="balanced">Balanced</button>
+                        <button type="button" class="preset-btn" data-preset="precise">Precise</button>
+                        <button type="button" class="preset-btn" data-preset="analytical">Analytical</button>
+                    </div>
+
+                    <div class="config-advanced" id="advancedConfig" style="display: none;">
+                        <div class="config-row">
+                            <div class="config-group">
+                                <label for="temperature" class="config-label">Temperature</label>
+                                <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+                                <span class="config-value" id="temperatureValue">0.7</span>
+                            </div>
+                            <div class="config-group">
+                                <label for="maxTokens" class="config-label">Max Tokens</label>
+                                <input type="range" id="maxTokens" min="100" max="4000" step="100" value="1000">
+                                <span class="config-value" id="maxTokensValue">1000</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="toggleAdvanced" class="btn btn-sm btn-ghost">
+                        🔧 Advanced Settings
+                    </button>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        🚀 Execute Prompt
+                    </button>
+                    <button type="button" id="previewPromptBtn" class="btn btn-outline">
+                        👁️ Preview
+                    </button>
+                    <button type="button" id="saveTemplate" class="btn btn-outline">
+                        💾 Save as Template
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section">
+            <h3 class="section-title">📊 Execution Results</h3>
+            <div id="executionResult" class="execution-result">
+                <!-- Results will appear here -->
+            </div>
+            <div id="executionHistory" class="execution-history">
+                <!-- Execution history will appear here -->
+            </div>
+        </div>
+
+        <!-- Template Creation/Edit Panel -->
+        <div id="templateCreationPanel" class="template-creation-panel" style="display: none;">
+            <div class="panel-header">
+                <h3 class="panel-title">📝 Template Editor</h3>
+                <button type="button" class="btn btn-sm btn-outline"
+                        onclick="promptManager.templateLibrary.hideTemplateCreationForm()">
+                    ✕ Close
+                </button>
+            </div>
+
+            <form id="templateForm" class="template-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="templateFormName" class="form-label">Template Name *</label>
+                        <input type="text" id="templateFormName" class="form-input"
+                               placeholder="Enter unique template name..." required>
+                        <small class="form-help">Used as identifier, must be unique</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="templateFormTitle" class="form-label">Display Title *</label>
+                        <input type="text" id="templateFormTitle" class="form-input"
+                               placeholder="Enter display title..." required>
+                        <small class="form-help">Human-readable title shown in UI</small>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="templateFormCategory" class="form-label">Category *</label>
+                        <select id="templateFormCategory" class="form-select" required>
+                            <option value="">Select category...</option>
+                            <option value="OCR_PROCESSING">OCR Processing</option>
+                            <option value="DATA_CLEANING">Data Cleaning</option>
+                            <option value="QUALITY_ASSESSMENT">Quality Assessment</option>
+                            <option value="CLASSIFICATION">Classification</option>
+                            <option value="SUMMARIZATION">Summarization</option>
+                            <option value="ANALYSIS">Analysis</option>
+                            <option value="CUSTOM">Custom</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="templateFormModel" class="form-label">Default Model</label>
+                        <select id="templateFormModel" class="form-select">
+                            <option value="AUTO_SELECT">Auto Select</option>
+                            <option value="GEMINI_FLASH">Gemini Flash</option>
+                            <option value="GEMINI_PRO">Gemini Pro</option>
+                            <option value="OPENAI_GPT4O_MINI">OpenAI GPT-4o Mini</option>
+                            <option value="CLAUDE_SONNET_4">Claude Sonnet 4</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group form-group-full">
+                        <label for="templateFormDescription" class="form-label">Description</label>
+                        <textarea id="templateFormDescription" class="form-textarea" rows="3"
+                                  placeholder="Describe what this template does..."></textarea>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group form-group-full">
+                        <label for="templateFormTags" class="form-label">Tags (comma-separated)</label>
+                        <input type="text" id="templateFormTags" class="form-input"
+                               placeholder="e.g., ocr, document, processing">
+                        <small class="form-help">Use commas to separate multiple tags</small>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group form-group-full">
+                        <label for="templateFormContent" class="form-label">Template Content *</label>
+                        <textarea id="templateFormContent" class="form-textarea markdown-editor" rows="12"
+                                  placeholder="Enter your prompt template here... Use {{parameter_name}} for dynamic parameters. Supports Markdown formatting."
+                                  required></textarea>
+                        <small class="form-help">Use {{parameter_name}} syntax for dynamic parameters. Full Markdown support with live preview.</small>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        💾 Save Template
+                    </button>
+                    <button type="button" class="btn btn-outline"
+                            onclick="promptManager.templateLibrary.hideTemplateCreationForm()">
+                        ❌ Cancel
+                    </button>
+                    <button type="button" class="btn btn-outline"
+                            onclick="promptManager.templateLibrary.clearTemplateForm()">
+                        🗑️ Clear Form
+                    </button>
+                </div>
+            </form>
+        </div>
+
+
+    </div>
+</div>
+
+<!-- Legal Rule Management Workspace Interface -->
+<div id="legal-rule-workspace" class="module-interface" style="display: none;">
+    <div class="container">
+        <!-- Legal Rule Workspace Header -->
+        <div class="workspace-header">
+            <div class="workspace-title">
+                <h1>⚖️ Legal Rules Management</h1>
+                <p class="workspace-description">Manage legal rules and validation conditions for visa processing and
+                    compliance</p>
+            </div>
+            <div class="workspace-actions">
+                <button id="newLegalRule" class="btn btn-primary">
+                    ➕ New Rule
+                </button>
+                <button id="importLegalRules" class="btn btn-outline">
+                    📥 Import Rules
+                </button>
+                <button id="exportLegalRules" class="btn btn-outline">
+                    📤 Export Rules
+                </button>
+            </div>
+        </div>
+
+        <!-- Legal Rule Workspace Tabs -->
+        <div class="workspace-tabs">
+            <button class="tab-btn active" data-legal-rule-tab="list">
+                <span class="tab-icon">📋</span>
+                <span class="tab-text">Rules List</span>
+            </button>
+            <button class="tab-btn" data-legal-rule-tab="create">
+                <span class="tab-icon">✏️</span>
+                <span class="tab-text">Create/Edit</span>
+            </button>
+            <button class="tab-btn" data-legal-rule-tab="validator">
+                <span class="tab-icon">🔍</span>
+                <span class="tab-text">Rule Validator</span>
+            </button>
+            <button class="tab-btn" data-legal-rule-tab="categories">
+                <span class="tab-icon">📁</span>
+                <span class="tab-text">Categories</span>
+            </button>
+        </div>
+
+        <!-- Tab Contents -->
+        <div class="workspace-content">
+            <!-- Rules List Tab -->
+            <div class="tab-content" data-tab-content="list" style="display: block;">
+                <div class="rules-list-header">
+                    <div class="rules-search-filters">
+                        <input type="text" id="ruleSearch" class="search-input" placeholder="🔍 Search rules...">
+                        <select id="ruleCategoryFilter" class="filter-select">
+                            <option value="">All Categories</option>
+                            <option value="DOCUMENT_REQUIREMENTS">Document Requirements</option>
+                            <option value="ELIGIBILITY_CRITERIA">Eligibility Criteria</option>
+                            <option value="VALIDITY_PERIODS">Validity Periods</option>
+                            <option value="FINANCIAL_REQUIREMENTS">Financial Requirements</option>
+                            <option value="PROCESSING_RULES">Processing Rules</option>
+                            <option value="COMPLIANCE_RULES">Compliance Rules</option>
+                        </select>
+                        <select id="ruleSeverityFilter" class="filter-select">
+                            <option value="">All Severities</option>
+                            <option value="CRITICAL">🔴 Critical</option>
+                            <option value="HIGH">🟠 High</option>
+                            <option value="MEDIUM">🟡 Medium</option>
+                            <option value="LOW">🟢 Low</option>
+                            <option value="INFO">🔵 Info</option>
+                        </select>
+                        <select id="ruleCountryFilter" class="filter-select">
+                            <option value="">All Countries</option>
+                            <option value="US">🇺🇸 United States</option>
+                            <option value="CA">🇨🇦 Canada</option>
+                            <option value="UK">🇬🇧 United Kingdom</option>
+                            <option value="AU">🇦🇺 Australia</option>
+                            <option value="DE">🇩🇪 Germany</option>
+                        </select>
+                        <select id="ruleActiveFilter" class="filter-select">
+                            <option value="">All Status</option>
+                            <option value="true">✅ Active</option>
+                            <option value="false">⏸️ Inactive</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Rules Statistics -->
+                <div class="rules-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-content">
+                            <div class="stat-number" id="totalRulesCount">0</div>
+                            <div class="stat-label">Total Rules</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-content">
+                            <div class="stat-number" id="activeRulesCount">0</div>
+                            <div class="stat-label">Active Rules</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🔴</div>
+                        <div class="stat-content">
+                            <div class="stat-number" id="criticalRulesCount">0</div>
+                            <div class="stat-label">Critical Rules</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🌍</div>
+                        <div class="stat-content">
+                            <div class="stat-number" id="countriesCount">0</div>
+                            <div class="stat-label">Countries</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rules Grid -->
+                <div class="rules-section">
+                    <div class="rules-section-header">
+                        <h3>📋 Legal Rules</h3>
+                        <div class="rules-actions">
+                            <button class="btn btn-outline btn-sm" id="refreshRules">
+                                🔄 Refresh
+                            </button>
+                            <button class="btn btn-outline btn-sm" id="bulkActions">
+                                📦 Bulk Actions
+                            </button>
+                        </div>
+                    </div>
+                    <div id="rulesGrid" class="rules-grid">
+                        <div class="loading-placeholder">
+                            <div class="loading-spinner"></div>
+                            <p>Loading legal rules...</p>
+                        </div>
+                    </div>
+                    <div id="rulesPagination" class="pagination-container"></div>
+                </div>
+            </div>
+
+            <!-- Create/Edit Rule Tab -->
+            <div class="tab-content" data-tab-content="create" style="display: none;">
+                <div class="rule-form-container">
+                    <div class="rule-form-header">
+                        <h3>✏️ Create/Edit Legal Rule</h3>
+                        <div class="form-actions-header">
+                            <button id="saveRule" class="btn btn-primary">💾 Save Rule</button>
+                            <button id="clearRuleForm" class="btn btn-outline">🗑️ Clear Form</button>
+                        </div>
+                    </div>
+
+                    <form id="legalRuleForm" class="legal-rule-form">
+                        <!-- Basic Information -->
+                        <div class="form-section">
+                            <h4 class="section-title">📝 Basic Information</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="ruleTitle" class="form-label">Rule Title *</label>
+                                    <input type="text" id="ruleTitle" class="form-input"
+                                           placeholder="Enter rule title..." required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ruleCategory" class="form-label">Category *</label>
+                                    <select id="ruleCategory" class="form-select" required>
+                                        <option value="">Select category...</option>
+                                        <option value="DOCUMENT_REQUIREMENTS">Document Requirements</option>
+                                        <option value="ELIGIBILITY_CRITERIA">Eligibility Criteria</option>
+                                        <option value="VALIDITY_PERIODS">Validity Periods</option>
+                                        <option value="FINANCIAL_REQUIREMENTS">Financial Requirements</option>
+                                        <option value="PROCESSING_RULES">Processing Rules</option>
+                                        <option value="COMPLIANCE_RULES">Compliance Rules</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ruleSeverity" class="form-label">Severity *</label>
+                                    <select id="ruleSeverity" class="form-select" required>
+                                        <option value="">Select severity...</option>
+                                        <option value="CRITICAL">🔴 Critical</option>
+                                        <option value="HIGH">🟠 High</option>
+                                        <option value="MEDIUM">🟡 Medium</option>
+                                        <option value="LOW">🟢 Low</option>
+                                        <option value="INFO">🔵 Info</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group form-group-full">
+                                    <label for="ruleDescription" class="form-label">Description</label>
+                                    <textarea id="ruleDescription" class="form-textarea" rows="4"
+                                              placeholder="Describe the legal rule in detail..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Applicability -->
+                        <div class="form-section">
+                            <h4 class="section-title">🌍 Applicability</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="applicableCountries" class="form-label">Applicable Countries</label>
+                                    <select id="applicableCountries" class="form-select" multiple>
+                                        <option value="US">🇺🇸 United States</option>
+                                        <option value="CA">🇨🇦 Canada</option>
+                                        <option value="UK">🇬🇧 United Kingdom</option>
+                                        <option value="AU">🇦🇺 Australia</option>
+                                        <option value="DE">🇩🇪 Germany</option>
+                                        <option value="FR">🇫🇷 France</option>
+                                        <option value="JP">🇯🇵 Japan</option>
+                                        <option value="CN">🇨🇳 China</option>
+                                    </select>
+                                    <small class="form-help">Hold Ctrl/Cmd to select multiple countries</small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="applicableVisaTypes" class="form-label">Applicable Visa Types</label>
+                                    <select id="applicableVisaTypes" class="form-select" multiple>
+                                        <option value="SKILLED_WORKER">Skilled Worker</option>
+                                        <option value="STUDENT_VISA">Student Visa</option>
+                                        <option value="TOURIST_VISA">Tourist Visa</option>
+                                        <option value="BUSINESS_VISA">Business Visa</option>
+                                        <option value="FAMILY_REUNION">Family Reunion</option>
+                                        <option value="WORK_PERMIT">Work Permit</option>
+                                        <option value="PERMANENT_RESIDENCE">Permanent Residence</option>
+                                        <option value="TEMPORARY_RESIDENCE">Temporary Residence</option>
+                                    </select>
+                                    <small class="form-help">Hold Ctrl/Cmd to select multiple visa types</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Validation Condition -->
+                        <div class="form-section">
+                            <h4 class="section-title">🔍 Validation Condition</h4>
+                            <div class="validation-condition-editor">
+                                <div class="condition-tabs">
+                                    <button type="button" class="condition-tab-btn active" data-condition-tab="simple">
+                                        📝 Simple Condition
+                                    </button>
+                                    <button type="button" class="condition-tab-btn" data-condition-tab="advanced">
+                                        🔧 Advanced JSON
+                                    </button>
+                                </div>
+
+                                <div class="condition-content">
+                                    <div class="condition-tab-pane active" data-condition-content="simple">
+                                        <div class="form-row">
+                                            <div class="form-group">
+                                                <label for="validationFieldPath" class="form-label">Field Path</label>
+                                                <input type="text" id="validationFieldPath" class="form-input"
+                                                       placeholder="e.g., passport.expiryDate">
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="validationConditionType" class="form-label">Condition
+                                                    Type</label>
+                                                <select id="validationConditionType" class="form-select">
+                                                    <option value="">Select condition...</option>
+                                                    <option value="required">Required</option>
+                                                    <option value="must_be_valid_for_months">Must be valid for months
+                                                    </option>
+                                                    <option value="minimum_age">Minimum age</option>
+                                                    <option value="maximum_age">Maximum age</option>
+                                                    <option value="minimum_amount">Minimum amount</option>
+                                                    <option value="valid_format">Valid format</option>
+                                                    <option value="date_range">Date range</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="validationValue" class="form-label">Value</label>
+                                                <input type="text" id="validationValue" class="form-input"
+                                                       placeholder="e.g., 6 (for months)">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="condition-tab-pane" data-condition-content="advanced">
+                                        <div class="json-editor-container">
+                                            <textarea id="validationConditionJson" class="form-textarea code" rows="8"
+                                                      placeholder='{"field_path": "passport.expiryDate", "condition": "must_be_valid_for_months", "value": 6}'></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Source Information -->
+                        <div class="form-section">
+                            <h4 class="section-title">📚 Source Information</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="sourceAuthority" class="form-label">Source Authority</label>
+                                    <input type="text" id="sourceAuthority" class="form-input"
+                                           placeholder="e.g., Department of Home Affairs">
+                                </div>
+                                <div class="form-group">
+                                    <label for="sourceReference" class="form-label">Source Reference</label>
+                                    <input type="url" id="sourceReference" class="form-input"
+                                           placeholder="https://example.com/regulation">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dates and Priority -->
+                        <div class="form-section">
+                            <h4 class="section-title">📅 Dates and Priority</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="effectiveDate" class="form-label">Effective Date</label>
+                                    <input type="date" id="effectiveDate" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="expirationDate" class="form-label">Expiration Date</label>
+                                    <input type="date" id="expirationDate" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="priorityWeight" class="form-label">Priority Weight</label>
+                                    <input type="number" id="priorityWeight" class="form-input"
+                                           min="1" max="1000" value="100">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tags and Status -->
+                        <div class="form-section">
+                            <h4 class="section-title">🏷️ Tags and Status</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="ruleTags" class="form-label">Tags</label>
+                                    <input type="text" id="ruleTags" class="form-input"
+                                           placeholder="e.g., passport, validation, requirement">
+                                    <small class="form-help">Separate tags with commas</small>
+                                </div>
+                                <div class="form-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="ruleIsActive" checked>
+                                        <span class="checkmark"></span>
+                                        Active Rule
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">💾 Save Legal Rule</button>
+                            <button type="button" class="btn btn-outline" id="previewRule">👁️ Preview</button>
+                            <button type="button" class="btn btn-outline" id="testRule">🧪 Test Rule</button>
+                            <button type="button" class="btn btn-outline" id="clearForm">🗑️ Clear Form</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Rule Validator Tab -->
+            <div class="tab-content" data-tab-content="validator" style="display: none;">
+                <div class="validator-header">
+                    <h3>🔍 Rule Validator</h3>
+                    <p>Test legal rules against sample data to validate their effectiveness</p>
+                </div>
+                <div id="ruleValidatorContainer" class="validator-container">
+                    <div class="validator-form">
+                        <div class="form-section">
+                            <h4 class="section-title">📋 Select Rule to Test</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="testRuleSelect" class="form-label">Legal Rule</label>
+                                    <select id="testRuleSelect" class="form-select">
+                                        <option value="">Select a rule to test...</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4 class="section-title">📝 Test Data</h4>
+                            <div class="form-row">
+                                <div class="form-group form-group-full">
+                                    <label for="testDataJson" class="form-label">Sample Data (JSON)</label>
+                                    <textarea id="testDataJson" class="form-textarea code" rows="12"
+                                              placeholder='{"passport": {"expiryDate": "2025-12-31"}, "personalInfo": {"dateOfBirth": "1990-01-01"}}'></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-primary" id="runValidationTest">🧪 Run Test</button>
+                            <button type="button" class="btn btn-outline" id="clearTestData">🗑️ Clear</button>
+                        </div>
+                    </div>
+
+                    <div id="validationResults" class="validation-results">
+                        <!-- Test results will appear here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories Tab -->
+            <div class="tab-content" data-tab-content="categories" style="display: none;">
+                <div class="categories-header">
+                    <h3>📁 Rule Categories</h3>
+                    <p>Manage and organize legal rule categories</p>
+                </div>
+                <div id="categoriesContainer" class="categories-container">
+                    <div class="categories-grid">
+                        <div class="category-card">
+                            <div class="category-icon">📄</div>
+                            <div class="category-content">
+                                <h4>Document Requirements</h4>
+                                <p>Rules related to required documents</p>
+                                <div class="category-stats">
+                                    <span class="stat-badge">12 rules</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="category-card">
+                            <div class="category-icon">👤</div>
+                            <div class="category-content">
+                                <h4>Eligibility Criteria</h4>
+                                <p>Rules for applicant eligibility</p>
+                                <div class="category-stats">
+                                    <span class="stat-badge">8 rules</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="category-card">
+                            <div class="category-icon">⏰</div>
+                            <div class="category-content">
+                                <h4>Validity Periods</h4>
+                                <p>Rules for validity and expiration</p>
+                                <div class="category-stats">
+                                    <span class="stat-badge">6 rules</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="category-card">
+                            <div class="category-icon">💰</div>
+                            <div class="category-content">
+                                <h4>Financial Requirements</h4>
+                                <p>Rules for financial criteria</p>
+                                <div class="category-stats">
+                                    <span class="stat-badge">10 rules</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="category-card">
+                            <div class="category-icon">⚙️</div>
+                            <div class="category-content">
+                                <h4>Processing Rules</h4>
+                                <p>Rules for processing workflow</p>
+                                <div class="category-stats">
+                                    <span class="stat-badge">15 rules</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="category-card">
+                            <div class="category-icon">✅</div>
+                            <div class="category-content">
+                                <h4>Compliance Rules</h4>
+                                <p>Rules for regulatory compliance</p>
+                                <div class="category-stats">
+                                    <span class="stat-badge">9 rules</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Core JavaScript - Order matters! -->
+
+<!-- Configuration -->
+<script src="js/config/app-config.js"></script>
+
+<!-- Services -->
+<script src="js/services/auth-service.js"></script>
+<script src="js/services/api-service.js"></script>
+<script src="js/services/notification-service.js"></script>
+
+<!-- Utilities -->
+<script src="js/utils/dom-utils.js"></script>
+
+<!-- Core Application -->
+<script src="js/core/app.js"></script>
+
+<!-- External Libraries (loaded conditionally) -->
+<script src="https://unpkg.com/jsoneditor@9.10.4/dist/jsoneditor.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@json-editor/json-editor@2.10.0/dist/jsoneditor.min.js"></script>
+
+<!-- Markdown Rendering Library -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<!-- Easy Markdown Editor -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+
+<!-- Shared Modules -->
+<script src="js/modules/shared/base-module.js"></script>
+<script src="js/modules/shared/validators.js"></script>
+
+<!-- Application Modules -->
+<script src="js/modules/enhanced-visual-builder.js"></script>
+<script src="js/modules/prompt-manager.js"></script>
+<script src="js/modules/schema-manager.js"></script>
+<script src="js/modules/dashboard-manager.js"></script>
+<script src="js/modules/legal-rule-manager.js"></script>
+
+<!-- Legacy Support - No longer needed, all code migrated -->
+
+<!-- Initialize Application -->
+<script>
+  // App initialization and theme management
+  document.addEventListener('DOMContentLoaded', async () => {
+    // Initialize Authentication Service
+    const authService = new AuthService({
+      apiBaseUrl: AppConfig.api.apiBaseUrl,
+      authHost: window.location.origin
+    });
+    window.authService = authService;
+
+    // Initialize user authentication
+    try {
+      await authService.init();
+      const user = authService.getUser();
+
+      if (user) {
+        // Update user menu with user info
+        const userName = document.getElementById('userName');
+        const userEmail = document.getElementById('userEmail');
+        const userWorkspace = document.getElementById('userWorkspace');
+
+        if (userName) {
+          userName.textContent = user.displayName || user.username || user.email || 'User';
+        }
+        if (userEmail) {
+          userEmail.textContent = user.email || '-';
+        }
+        if (userWorkspace) {
+          const workspaceId = authService.getWorkspaceId();
+          userWorkspace.textContent = workspaceId ? `Workspace: ${workspaceId}` : 'No workspace selected';
+        }
+      }
+    } catch (error) {
+      console.error('❌ Authentication failed:', error);
+      // Auth service will handle redirect to login
+    }
+
+    // User menu dropdown toggle
+    const userMenuButton = document.getElementById('userMenuButton');
+    const userMenuDropdown = document.getElementById('userMenuDropdown');
+
+    if (userMenuButton && userMenuDropdown) {
+      userMenuButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isVisible = userMenuDropdown.style.display === 'block';
+        userMenuDropdown.style.display = isVisible ? 'none' : 'block';
+        userMenuButton.classList.toggle('active', !isVisible);
+      });
+
+      // Close dropdown when clicking outside
+      document.addEventListener('click', () => {
+        userMenuDropdown.style.display = 'none';
+        userMenuButton.classList.remove('active');
+      });
+
+      userMenuDropdown.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+    }
+
+    // Logout button handler
+    const logoutButton = document.getElementById('logoutButton');
+    if (logoutButton) {
+      logoutButton.addEventListener('click', async () => {
+        try {
+          await authService.logout();
+        } catch (error) {
+          console.error('❌ Logout error:', error);
+        }
+      });
+    }
+
+    // Initialize theme
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+
+    // Theme toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = themeToggle?.querySelector('.theme-icon');
+
+    function updateThemeIcon(theme) {
+      if (themeIcon) {
+        themeIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
+      }
+    }
+
+    updateThemeIcon(savedTheme);
+
+    themeToggle?.addEventListener('click', () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+      updateThemeIcon(newTheme);
+
+      window.notificationService?.success(`Switched to ${newTheme} theme`);
+    });
+
+    // Fullscreen toggle
+    const fullscreenToggle = document.getElementById('fullscreen-toggle');
+    fullscreenToggle?.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    // Navigation handling
+    const navButtons = document.querySelectorAll('.nav-btn');
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const route = btn.dataset.route;
+        if (route && window.app) {
+          window.app.router.navigate(route);
+        }
+      });
+    });
+
+    // Breadcrumb navigation
+    const breadcrumbItems = document.querySelectorAll('.breadcrumb-item[data-route]');
+    breadcrumbItems.forEach(item => {
+      item.addEventListener('click', () => {
+        const route = item.dataset.route;
+        if (route && window.app) {
+          window.app.router.navigate(route);
+        }
+      });
+    });
+
+    // Dashboard action cards navigation
+    const actionCards = document.querySelectorAll('.action-card-simple[data-route]');
+    actionCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const route = card.dataset.route;
+        if (route && window.app) {
+          window.app.router.navigate(route);
+        }
+      });
+    });
+
+    // Step action buttons navigation
+    const stepActions = document.querySelectorAll('.step-action[data-route]');
+    stepActions.forEach(button => {
+      button.addEventListener('click', () => {
+        const route = button.dataset.route;
+        if (route && window.app) {
+          window.app.router.navigate(route);
+        }
+      });
+    });
+
+
+
+    // Hide loading screen when app is ready
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const loadingScreen = document.getElementById('loading-screen');
+        loadingScreen?.classList.add('fade-out');
+        setTimeout(() => {
+          loadingScreen?.remove();
+        }, 500);
+      }, 1000);
+    });
+
+
+
+    // Initialize Application
+    if (typeof Application !== 'undefined') {
+      window.app = new Application();
+
+      window.app.init().then(() => {
+        console.log('✅ Application fully initialized');
+
+        // Initialize schema manager with proper dependencies
+        if (typeof SchemaManagerModule !== 'undefined') {
+          const schemaContainer = document.getElementById('schema-workspace');
+          if (schemaContainer) {
+            window.schemaManager = new SchemaManagerModule({
+              container: schemaContainer,
+              eventBus: window.app.eventBus,
+              apiService: window.apiService,
+              notificationService: window.notificationService
+            });
+
+            window.schemaManager.init().then(() => {
+              console.log('✅ Schema Manager initialized');
+            }).catch(error => {
+              console.error('❌ Schema Manager initialization failed:', error);
+            });
+          } else {
+            console.error('❌ Schema workspace container not found');
+          }
+        }
+
+        // Initialize legal rule manager with proper dependencies
+        if (typeof LegalRuleManagerModule !== 'undefined') {
+          const legalRuleContainer = document.getElementById('legal-rule-workspace');
+          if (legalRuleContainer) {
+            window.legalRuleManager = new LegalRuleManagerModule({
+              container: legalRuleContainer,
+              eventBus: window.app.eventBus,
+              apiService: window.apiService,
+              notificationService: window.notificationService
+            });
+
+            window.legalRuleManager.init().then(() => {
+              console.log('✅ Legal Rule Manager initialized');
+            }).catch(error => {
+              console.error('❌ Legal Rule Manager initialization failed:', error);
+            });
+          } else {
+            console.error('❌ Legal Rule workspace container not found');
+          }
+        }
+      }).catch(error => {
+        console.error('❌ Application initialization failed:', error);
+      });
+    }
+
+    // Listen for app events
+    if (window.app) {
+      window.app.eventBus.on('app:initialized', () => {
+        console.log('✅ Application initialized');
+      });
+
+      window.app.eventBus.on('component:loaded', (data) => {
+        console.log(`✅ Component loaded: ${data.path}`);
+      });
+    }
+  });
+</script>
+
+<!-- Inline Styles for Loading and Initial UI -->
+<style>
+    .loading-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--primary-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        color: white;
+        transition: opacity 0.5s ease;
+    }
+
+    .loading-screen.fade-out {
+        opacity: 0;
+    }
+
+    .loading-content {
+        text-align: center;
+    }
+
+    .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-top: 3px solid white;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+
+    .hidden {
+        display: none !important;
+    }
+
+    /* Workspace Header Styles */
+    .workspace-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        border-radius: var(--radius-xl);
+        padding: var(--space-8);
+        margin-bottom: var(--space-6);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        border: 1px solid var(--border-light);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-6);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .workspace-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary-color), #8b5cf6, #06b6d4);
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    }
+
+    .workspace-title {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .workspace-title h1 {
+        font-size: clamp(var(--font-xl), 4vw, var(--font-2xl));
+        font-weight: var(--font-bold);
+        color: var(--text-primary);
+        margin: 0 0 var(--space-2) 0;
+        background: linear-gradient(135deg, var(--text-primary), #6366f1);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+    }
+
+    .workspace-description {
+        font-size: var(--font-base);
+        color: var(--text-secondary);
+        margin: 0;
+        line-height: var(--leading-relaxed);
+        opacity: 0.8;
+        font-weight: var(--font-normal);
+    }
+
+    .workspace-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        flex-shrink: 0;
+    }
+
+    .workspace-actions .btn {
+        white-space: nowrap;
+        font-size: var(--font-sm);
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-lg);
+        font-weight: var(--font-medium);
+        transition: all var(--duration-200) var(--ease-out);
+        box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .workspace-actions .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.15);
+    }
+
+    .workspace-actions .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color), #8b5cf6);
+        border: none;
+        color: white;
+    }
+
+    .workspace-actions .btn-outline {
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+        backdrop-filter: blur(10px);
+    }
+
+    .workspace-actions .btn-outline:hover {
+        background: rgba(255, 255, 255, 0.95);
+        border-color: var(--primary-color);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .workspace-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-4);
+            padding: var(--space-6);
+        }
+
+        .workspace-title {
+            text-align: center;
+            width: 100%;
+        }
+
+        .workspace-title h1 {
+            font-size: var(--font-xl);
+        }
+
+        .workspace-actions {
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+        }
+
+        .workspace-actions .btn {
+            flex: 1;
+            min-width: 120px;
+            padding: var(--space-3) var(--space-3);
+            font-size: var(--font-sm);
+        }
+    }
+
+    @media (max-width: 480px) {
+        .workspace-header {
+            padding: var(--space-4);
+            margin-bottom: var(--space-4);
+        }
+
+        .workspace-title h1 {
+            font-size: var(--font-lg);
+        }
+
+        .workspace-description {
+            font-size: var(--font-sm);
+        }
+
+        .workspace-actions {
+            gap: var(--space-2);
+        }
+
+        .workspace-actions .btn {
+            padding: var(--space-2) var(--space-3);
+            font-size: var(--font-xs);
+        }
+    }
+
+    /* Dark Theme Support */
+    [data-theme="dark"] .workspace-header {
+        background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        border-color: var(--border-color);
+    }
+
+    [data-theme="dark"] .workspace-title h1 {
+        background: linear-gradient(135deg, var(--text-primary), #8b5cf6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    [data-theme="dark"] .workspace-actions .btn-outline {
+        background: rgba(51, 65, 85, 0.8);
+        border-color: var(--border-color);
+        color: var(--text-primary);
+    }
+
+    [data-theme="dark"] .workspace-actions .btn-outline:hover {
+        background: rgba(51, 65, 85, 0.95);
+        border-color: var(--primary-color);
+    }
+
+    /* User Menu Styles */
+    .user-menu {
+        position: relative;
+        display: inline-block;
+    }
+
+    .user-menu-button {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .user-menu-button:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .user-avatar {
+        font-size: 1.2rem;
+    }
+
+    .user-name {
+        font-size: 0.875rem;
+        font-weight: 500;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .dropdown-arrow {
+        font-size: 0.625rem;
+        transition: transform 0.2s ease;
+    }
+
+    .user-menu-button.active .dropdown-arrow {
+        transform: rotate(180deg);
+    }
+
+    .user-menu-dropdown {
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0;
+        min-width: 240px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        padding: 0.5rem;
+        z-index: 1000;
+        animation: dropdownSlide 0.2s ease-out;
+    }
+
+    @keyframes dropdownSlide {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .user-info {
+        padding: 1rem;
+        border-radius: 8px;
+        background: #f8fafc;
+    }
+
+    .user-email {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 0.25rem;
+    }
+
+    .user-workspace {
+        font-size: 0.75rem;
+        color: #6b7280;
+    }
+
+    .menu-divider {
+        height: 1px;
+        background: #e5e7eb;
+        margin: 0.5rem 0;
+    }
+
+    .menu-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        color: #374151;
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .menu-item:hover {
+        background: #f3f4f6;
+        color: #ef4444;
+    }
+
+    .menu-icon {
+        font-size: 1rem;
+    }
+
+    .menu-text {
+        flex: 1;
+        text-align: left;
+    }
+
+    /* Dark Theme Support for User Menu */
+    [data-theme="dark"] .user-menu-dropdown {
+        background: #2d2e35;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    [data-theme="dark"] .user-info {
+        background: #1e293b;
+    }
+
+    [data-theme="dark"] .user-email {
+        color: #f0f0f0;
+    }
+
+    [data-theme="dark"] .user-workspace {
+        color: #a1a1a1;
+    }
+
+    [data-theme="dark"] .menu-divider {
+        background: #404040;
+    }
+
+    [data-theme="dark"] .menu-item {
+        color: #f0f0f0;
+    }
+
+    [data-theme="dark"] .menu-item:hover {
+        background: #334155;
+        color: #ef4444;
+    }
+
+    /* Loading State */
+    .user-menu-button.loading {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+
+</style>
+</body>
+</html> 

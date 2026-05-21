@@ -32,7 +32,10 @@ import {
   MoreVertical,
   RefreshCw,
   Mail,
-  ClipboardList,
+  AlertCircle,
+  AlertTriangle,
+  Info,
+  CheckCircle2,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -96,7 +99,16 @@ import {
   type DocumentChecklistSection,
   type DocumentChecklistItem,
 } from "@/data/document-checklists";
-import type { DocumentGroup, DocumentFile, Application, MatterParty } from "@/types/case-detail";
+import { ForwardToClientModal } from "../application/issues/ForwardToClientModal";
+import type {
+  DocumentGroup,
+  DocumentFile,
+  Application,
+  MatterParty,
+  EnhancedChecklistItem,
+  EnhancedQualityIssue,
+  IssueStatus,
+} from "@/types/case-detail";
 
 const ItemTypes = {
   PAGE: "page",
@@ -707,6 +719,607 @@ const ApplicationDocumentChecklist = ({
 };
 
 // ============================================================================
+// FACTS CHECK ISSUE LIST - unresolved fact/document issues in the sidebar
+// ============================================================================
+
+type FactCheckIssueEntry = {
+  issue: EnhancedQualityIssue;
+  applicationId?: string;
+  applicationLabel?: string;
+  checklistItem?: EnhancedChecklistItem;
+};
+
+type IssueFileContext = {
+  fileId: string;
+  fileName: string;
+  groupTitle?: string;
+  pageNumbers: number[];
+};
+
+const FACT_ISSUE_SEVERITY_ORDER: Record<EnhancedQualityIssue["severity"], number> = {
+  error: 0,
+  warning: 1,
+  info: 2,
+};
+
+const FACT_ISSUE_SEVERITY_META: Record<
+  EnhancedQualityIssue["severity"],
+  {
+    icon: typeof AlertCircle;
+    iconColor: string;
+    bgColor: string;
+    borderColor: string;
+    label: string;
+  }
+> = {
+  error: {
+    icon: AlertCircle,
+    iconColor: "text-rose-500",
+    bgColor: "bg-rose-50",
+    borderColor: "border-rose-100",
+    label: "Error",
+  },
+  warning: {
+    icon: AlertTriangle,
+    iconColor: "text-amber-500",
+    bgColor: "bg-amber-50",
+    borderColor: "border-amber-100",
+    label: "Warning",
+  },
+  info: {
+    icon: Info,
+    iconColor: "text-blue-500",
+    bgColor: "bg-blue-50",
+    borderColor: "border-blue-100",
+    label: "Info",
+  },
+};
+
+const FACT_ISSUE_STATUS_LABELS: Record<IssueStatus, string> = {
+  open: "Open",
+  in_progress: "In progress",
+  forwarded: "Forwarded",
+  pending_review: "Pending review",
+  resolved: "Resolved",
+};
+
+const FACT_ISSUE_STATUS_STYLES: Record<IssueStatus, string> = {
+  open: "bg-stone-100 text-stone-600",
+  in_progress: "bg-blue-50 text-blue-700",
+  forwarded: "bg-violet-50 text-violet-700",
+  pending_review: "bg-amber-50 text-amber-700",
+  resolved: "bg-emerald-50 text-emerald-700",
+};
+
+function getIssueTimestamp(issue: EnhancedQualityIssue): number {
+  const value = issue.updatedAt || issue.createdAt;
+  const timestamp = value ? Date.parse(value) : 0;
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function getApplicationIssueLabel(
+  app: Application | undefined,
+  parties: MatterParty[],
+): string | undefined {
+  if (!app) return undefined;
+  const party = parties.find((p) => p.id === app.applicantPartyId);
+  const visaConfig = getVisaConfig(app.visaType);
+  const applicationName = app.label || visaConfig?.shortName || app.visaType;
+  if (!party) return applicationName;
+  return `${party.name} · ${applicationName}`;
+}
+
+function collectFactCheckIssueEntries({
+  rootIssues,
+  rootItems,
+  applications,
+  activeApplicationId,
+  parties,
+}: {
+  rootIssues: EnhancedQualityIssue[];
+  rootItems: EnhancedChecklistItem[];
+  applications: Application[];
+  activeApplicationId: string | null;
+  parties: MatterParty[];
+}): FactCheckIssueEntry[] {
+  const activeApplication = applications.find((app) => app.id === activeApplicationId);
+  const entriesById = new Map<string, FactCheckIssueEntry>();
+
+  const addIssue = (
+    issue: EnhancedQualityIssue,
+    items: EnhancedChecklistItem[],
+    app?: Application,
+  ) => {
+    if (issue.status === "resolved" || entriesById.has(issue.id)) return;
+    entriesById.set(issue.id, {
+      issue,
+      applicationId: app?.id,
+      applicationLabel: getApplicationIssueLabel(app, parties),
+      checklistItem: items.find((item) => item.id === issue.linkedChecklistItemId),
+    });
+  };
+
+  for (const issue of rootIssues) {
+    addIssue(issue, rootItems, activeApplication);
+  }
+
+  for (const app of applications) {
+    for (const issue of app.enhancedQualityIssues ?? []) {
+      addIssue(issue, app.enhancedChecklistItems ?? [], app);
+    }
+  }
+
+  return Array.from(entriesById.values()).sort((a, b) => {
+    const severityDiff =
+      FACT_ISSUE_SEVERITY_ORDER[a.issue.severity] -
+      FACT_ISSUE_SEVERITY_ORDER[b.issue.severity];
+    if (severityDiff !== 0) return severityDiff;
+    return getIssueTimestamp(b.issue) - getIssueTimestamp(a.issue);
+  });
+}
+
+function getIssueLinkedFileContexts(
+  issue: EnhancedQualityIssue,
+  checklistItem: EnhancedChecklistItem | undefined,
+  allFiles: Record<string, DocumentFile>,
+  allGroups: DocumentGroup[],
+): IssueFileContext[] {
+  const contexts: IssueFileContext[] = [];
+  const seen = new Set<string>();
+
+  for (const fileId of issue.linkedFileIds ?? []) {
+    if (seen.has(fileId)) continue;
+    seen.add(fileId);
+    const file = allFiles[fileId];
+    const group = allGroups.find((g) => g.fileIds.includes(fileId));
+    contexts.push({
+      fileId,
+      fileName: file?.name || fileId,
+      groupTitle: group?.title,
+      pageNumbers: issue.linkedPageNumbers?.[fileId] ?? [],
+    });
+  }
+
+  if (contexts.length === 0 && checklistItem?.linkedDocuments?.length) {
+    for (const doc of checklistItem.linkedDocuments) {
+      if (seen.has(doc.fileId)) continue;
+      seen.add(doc.fileId);
+      contexts.push({
+        fileId: doc.fileId,
+        fileName: doc.fileName,
+        groupTitle: doc.groupTitle,
+        pageNumbers: doc.pageNumbers ?? [],
+      });
+    }
+  }
+
+  return contexts;
+}
+
+function formatIssueDate(value: string | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+const FactCheckIssueRow = ({
+  entry,
+  allFiles,
+  allGroups,
+  onClick,
+}: {
+  entry: FactCheckIssueEntry;
+  allFiles: Record<string, DocumentFile>;
+  allGroups: DocumentGroup[];
+  onClick: () => void;
+}) => {
+  const { issue, checklistItem, applicationLabel } = entry;
+  const severityMeta = FACT_ISSUE_SEVERITY_META[issue.severity];
+  const SeverityIcon = severityMeta.icon;
+  const linkedFiles = getIssueLinkedFileContexts(issue, checklistItem, allFiles, allGroups);
+  const primaryContext =
+    checklistItem?.label || linkedFiles[0]?.groupTitle || linkedFiles[0]?.fileName;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full rounded-lg border border-stone-100 bg-white px-2.5 py-2 text-left transition-colors hover:border-stone-200 hover:bg-stone-50/70"
+    >
+      <div className="flex items-start gap-2">
+        <span
+          className={cn(
+            "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border",
+            severityMeta.bgColor,
+            severityMeta.borderColor,
+          )}
+        >
+          <SeverityIcon size={13} className={severityMeta.iconColor} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-1.5">
+            <p className="min-w-0 flex-1 text-[11px] font-semibold leading-snug text-stone-800">
+              {issue.title}
+            </p>
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold leading-none",
+                FACT_ISSUE_STATUS_STYLES[issue.status],
+              )}
+            >
+              {FACT_ISSUE_STATUS_LABELS[issue.status]}
+            </span>
+          </div>
+          <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-stone-500">
+            {issue.description}
+          </p>
+          {(applicationLabel || primaryContext) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+              {applicationLabel && (
+                <span className="max-w-full truncate rounded bg-stone-100 px-1.5 py-0.5 text-[9px] font-medium text-stone-500">
+                  {applicationLabel}
+                </span>
+              )}
+              {primaryContext && (
+                <span className="max-w-full truncate rounded bg-[#0E4268]/5 px-1.5 py-0.5 text-[9px] font-medium text-[#0E4268]">
+                  {primaryContext}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+};
+
+const FactCheckIssueList = ({
+  issueEntries,
+  allFiles,
+  allGroups,
+  onIssueClick,
+}: {
+  issueEntries: FactCheckIssueEntry[];
+  allFiles: Record<string, DocumentFile>;
+  allGroups: DocumentGroup[];
+  onIssueClick: (issueId: string) => void;
+}) => {
+  const counts = useMemo(
+    () =>
+      issueEntries.reduce(
+        (acc, entry) => {
+          acc.total += 1;
+          acc[entry.issue.severity] += 1;
+          return acc;
+        },
+        { total: 0, error: 0, warning: 0, info: 0 },
+      ),
+    [issueEntries],
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 border-b border-stone-100 pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-semibold text-stone-800">Fact Issues</p>
+            <p className="mt-0.5 text-[10px] text-stone-400">
+              {counts.total} open issue{counts.total !== 1 ? "s" : ""}
+            </p>
+          </div>
+          <div className="flex items-center gap-1">
+            {counts.error > 0 && (
+              <span className="flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600">
+                <AlertCircle size={10} />
+                {counts.error}
+              </span>
+            )}
+            {counts.warning > 0 && (
+              <span className="flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600">
+                <AlertTriangle size={10} />
+                {counts.warning}
+              </span>
+            )}
+            {counts.info > 0 && (
+              <span className="flex items-center gap-0.5 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600">
+                <Info size={10} />
+                {counts.info}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {issueEntries.length > 0 ? (
+        <div className="flex-1 min-h-0 space-y-1.5 overflow-y-auto pt-2 scrollbar-hide">
+          {issueEntries.map((entry) => (
+            <FactCheckIssueRow
+              key={`${entry.applicationId || "root"}-${entry.issue.id}`}
+              entry={entry}
+              allFiles={allFiles}
+              allGroups={allGroups}
+              onClick={() => onIssueClick(entry.issue.id)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+          <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-stone-100">
+            <CheckCircle2 size={20} className="text-stone-400" />
+          </div>
+          <h3 className="text-xs font-semibold text-stone-700">No fact issues found</h3>
+          <p className="mt-1 max-w-[180px] text-[10px] leading-snug text-stone-400">
+            Documents and extracted facts have no unresolved issues.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const FactCheckIssueModal = ({
+  entry,
+  allFiles,
+  allGroups,
+  onClose,
+}: {
+  entry: FactCheckIssueEntry;
+  allFiles: Record<string, DocumentFile>;
+  allGroups: DocumentGroup[];
+  onClose: () => void;
+}) => {
+  const { issue, checklistItem, applicationLabel } = entry;
+  const updateIssueStatus = useCaseDetailStore((state) => state.updateIssueStatus);
+  const markIssueResolved = useCaseDetailStore((state) => state.markIssueResolved);
+  const openForwardModal = useCaseDetailStore((state) => state.openForwardModal);
+  const severityMeta = FACT_ISSUE_SEVERITY_META[issue.severity];
+  const SeverityIcon = severityMeta.icon;
+  const linkedFiles = getIssueLinkedFileContexts(issue, checklistItem, allFiles, allGroups);
+  const recentHistory = [...(issue.history ?? [])].slice(-3).reverse();
+  const recentNotes = [...(issue.notes ?? [])].slice(-2).reverse();
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  const handleMarkInProgress = () => {
+    updateIssueStatus(issue.id, "in_progress");
+    toast.success("Issue updated", { description: "Marked as in progress." });
+  };
+
+  const handleMarkResolved = () => {
+    markIssueResolved(issue.id, "Resolved from Facts Check");
+    toast.success("Issue resolved", { description: "Removed from Facts Check." });
+    onClose();
+  };
+
+  const handleForward = () => {
+    openForwardModal(issue.id);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="absolute inset-0 bg-zinc-950/40"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 8 }}
+        transition={{ duration: 0.15 }}
+        className="relative z-10 flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+      >
+        <div className="shrink-0 border-b border-stone-100 px-5 py-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span
+                className={cn(
+                  "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border",
+                  severityMeta.bgColor,
+                  severityMeta.borderColor,
+                )}
+              >
+                <SeverityIcon size={18} className={severityMeta.iconColor} />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                      FACT_ISSUE_STATUS_STYLES[issue.status],
+                    )}
+                  >
+                    {FACT_ISSUE_STATUS_LABELS[issue.status]}
+                  </span>
+                  <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-500">
+                    {severityMeta.label}
+                  </span>
+                </div>
+                <h2 className="mt-2 text-base font-semibold leading-snug text-stone-900">
+                  {issue.title}
+                </h2>
+                {(applicationLabel || checklistItem?.label) && (
+                  <p className="mt-1 text-xs text-stone-500">
+                    {[applicationLabel, checklistItem?.label].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-600"
+              aria-label="Close fact issue"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          <section>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+              Description
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-stone-700">
+              {issue.description}
+            </p>
+          </section>
+
+          {issue.suggestedAction && (
+            <section>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+                Suggested Action
+              </h3>
+              <p className="mt-2 rounded-lg bg-[#0E4268]/5 px-3 py-2 text-sm leading-relaxed text-[#0E4268]">
+                {issue.suggestedAction}
+              </p>
+            </section>
+          )}
+
+          <section>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+              Linked Files
+            </h3>
+            {linkedFiles.length > 0 ? (
+              <div className="mt-2 space-y-1.5">
+                {linkedFiles.map((file) => (
+                  <div
+                    key={file.fileId}
+                    className="flex items-start justify-between gap-3 rounded-lg border border-stone-100 bg-stone-50/70 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-stone-800">
+                        {file.fileName}
+                      </p>
+                      {file.groupTitle && (
+                        <p className="mt-0.5 text-[11px] text-stone-400">
+                          {file.groupTitle}
+                        </p>
+                      )}
+                    </div>
+                    {file.pageNumbers.length > 0 && (
+                      <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
+                        p. {file.pageNumbers.join(", ")}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-400">
+                No linked files were attached to this issue.
+              </p>
+            )}
+          </section>
+
+          <section className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+                History
+              </h3>
+              {recentHistory.length > 0 ? (
+                <div className="mt-2 space-y-1.5">
+                  {recentHistory.map((entry) => (
+                    <div key={entry.id} className="rounded-lg bg-stone-50 px-3 py-2">
+                      <p className="text-xs font-medium capitalize text-stone-700">
+                        {entry.action.replace(/_/g, " ")}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-stone-400">
+                        {entry.performedBy.name}
+                        {formatIssueDate(entry.timestamp) && ` · ${formatIssueDate(entry.timestamp)}`}
+                      </p>
+                      {entry.details && (
+                        <p className="mt-1 line-clamp-2 text-[11px] text-stone-500">
+                          {entry.details}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-400">
+                  No history yet.
+                </p>
+              )}
+            </div>
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+                Notes
+              </h3>
+              {recentNotes.length > 0 ? (
+                <div className="mt-2 space-y-1.5">
+                  {recentNotes.map((note) => (
+                    <div key={note.id} className="rounded-lg bg-stone-50 px-3 py-2">
+                      <p className="line-clamp-3 text-xs text-stone-700">
+                        {note.content}
+                      </p>
+                      <p className="mt-1 text-[11px] text-stone-400">
+                        {note.createdBy.name}
+                        {formatIssueDate(note.createdAt) && ` · ${formatIssueDate(note.createdAt)}`}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-400">
+                  No notes yet.
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <div className="shrink-0 border-t border-stone-100 bg-stone-50/70 px-5 py-3">
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={handleMarkInProgress}
+              disabled={issue.status === "in_progress"}
+              className={cn(
+                "rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+                issue.status === "in_progress"
+                  ? "cursor-default bg-stone-100 text-stone-400"
+                  : "bg-white text-stone-600 hover:bg-stone-100",
+              )}
+            >
+              Mark in progress
+            </button>
+            <button
+              type="button"
+              onClick={handleForward}
+              className="rounded-lg bg-white px-3 py-2 text-xs font-medium text-[#0E4268] transition-colors hover:bg-[#0E4268]/5"
+            >
+              Forward to client
+            </button>
+            <button
+              type="button"
+              onClick={handleMarkResolved}
+              className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+            >
+              Mark resolved
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+// ============================================================================
 // SIDEBAR - macOS-style collapsible sidebar for unclassified pages + checklist
 // ============================================================================
 const Sidebar = ({
@@ -733,41 +1346,66 @@ const Sidebar = ({
   const uploadFolder = useCaseDetailStore((state) => state.uploadFolder);
   const caseId = useCaseDetailStore((state) => state.caseId);
   const simulateEmailForward = useCaseDetailStore((state) => state.simulateEmailForward);
-  const selectedVisaType = useCaseDetailStore((state) => state.selectedVisaType);
-  const navigateToDocumentGroup = useCaseDetailStore((state) => state.navigateToDocumentGroup);
+  const allFiles = useCaseDetailStore((state) => state.allFiles);
+  const enhancedQualityIssues = useCaseDetailStore((state) => state.enhancedQualityIssues);
+  const enhancedChecklistItems = useCaseDetailStore((state) => state.enhancedChecklistItems);
+  const activeApplicationId = useCaseDetailStore((state) => state.activeApplicationId);
+  const forwardModalOpen = useCaseDetailStore((state) => state.forwardModalOpen);
+  const forwardModalIssueId = useCaseDetailStore((state) => state.forwardModalIssueId);
+  const closeForwardModal = useCaseDetailStore((state) => state.closeForwardModal);
   const [emailCopied, setEmailCopied] = useState(false);
   const forwardingAddress = `case-${caseId || "unknown"}@inbox.xeni.app`;
 
-  // Per-visa document checklist (only AU Partner has one in v1).
-  const checklistSections = useMemo(
-    () => getDocumentChecklistForVisa(selectedVisaType),
-    [selectedVisaType],
-  );
-  const checklistStatus = useMemo(
-    () => computeChecklistStatus(checklistSections, allGroups),
-    [checklistSections, allGroups],
-  );
-  const hasChecklist = !!checklistSections && checklistSections.length > 0;
-  const checklistTotal = countChecklistItems(checklistSections);
-  const checklistCompleted = useMemo(() => {
-    if (!checklistSections) return 0;
-    let n = 0;
-    for (const section of checklistSections) {
-      for (const item of section.items) {
-        if (checklistStatus.get(item.id)?.status === "complete") n += 1;
-      }
-    }
-    return n;
-  }, [checklistSections, checklistStatus]);
-
-  // Applications for per-app checklist in sidebar
+  // Applications and issue data for Facts Check in the sidebar.
   const applications = useCaseDetailStore((state) => state.applications);
   const parties = useCaseDetailStore((state) => state.parties);
   const hasApplications = applications.length > 0;
+  const factIssueEntries = useMemo(
+    () =>
+      collectFactCheckIssueEntries({
+        rootIssues: enhancedQualityIssues,
+        rootItems: enhancedChecklistItems,
+        applications,
+        activeApplicationId,
+        parties,
+      }),
+    [
+      enhancedQualityIssues,
+      enhancedChecklistItems,
+      applications,
+      activeApplicationId,
+      parties,
+    ],
+  );
+  const factIssueCount = factIssueEntries.length;
+  const [selectedFactIssueId, setSelectedFactIssueId] = useState<string | null>(null);
+  const selectedFactIssueEntry = useMemo(
+    () =>
+      selectedFactIssueId
+        ? factIssueEntries.find((entry) => entry.issue.id === selectedFactIssueId) ?? null
+        : null,
+    [factIssueEntries, selectedFactIssueId],
+  );
+  const forwardingIssue = useMemo(() => {
+    if (!forwardModalIssueId) return null;
+    return (
+      enhancedQualityIssues.find((issue) => issue.id === forwardModalIssueId) ??
+      applications
+        .flatMap((app) => app.enhancedQualityIssues ?? [])
+        .find((issue) => issue.id === forwardModalIssueId) ??
+      null
+    );
+  }, [forwardModalIssueId, enhancedQualityIssues, applications]);
 
-  // Tab state for sidebar: "checklist" or "inbox"
-  const [sidebarTab, setSidebarTab] = useState<"checklist" | "inbox">(
-    hasApplications ? "checklist" : "inbox"
+  useEffect(() => {
+    if (selectedFactIssueId && !selectedFactIssueEntry) {
+      setSelectedFactIssueId(null);
+    }
+  }, [selectedFactIssueId, selectedFactIssueEntry]);
+
+  // Tab state for sidebar: "facts" or "inbox"
+  const [sidebarTab, setSidebarTab] = useState<"facts" | "inbox">(
+    hasApplications ? "facts" : "inbox"
   );
 
   const isProcessing = processingStage !== null;
@@ -933,24 +1571,6 @@ const Sidebar = ({
         }}
       >
         <div className="flex flex-col rounded-2xl bg-white border border-stone-200 shadow-sm overflow-hidden">
-          {/* Checklist icon — expand to checklist tab */}
-          {hasApplications && (
-            <button
-              onClick={() => {
-                setSidebarTab("checklist");
-                onToggleCollapse();
-              }}
-              className={cn(
-                "relative size-11 flex items-center justify-center transition-colors",
-                "text-stone-400 hover:text-[#0E4268] hover:bg-stone-50",
-              )}
-              aria-label="Open document checklist"
-              title="Document Checklist"
-            >
-              <ClipboardList size={18} />
-            </button>
-          )}
-
           {/* Inbox icon — expand to inbox tab */}
           <button
             onClick={() => {
@@ -971,6 +1591,34 @@ const Sidebar = ({
               <span className="absolute top-2 right-2 size-2 rounded-full bg-amber-400" />
             )}
           </button>
+
+          {/* Facts Check icon — expand to facts tab */}
+          {hasApplications && (
+            <button
+              onClick={() => {
+                setSidebarTab("facts");
+                onToggleCollapse();
+              }}
+              className={cn(
+                "relative size-11 flex items-center justify-center transition-colors",
+                "text-stone-400 hover:text-[#0E4268] hover:bg-stone-50",
+              )}
+              aria-label="Open Facts Check"
+              title="Facts Check"
+            >
+              <AlertCircle size={18} />
+              {factIssueCount > 0 && (
+                <span
+                  className={cn(
+                    "absolute top-2 right-2 size-2 rounded-full",
+                    factIssueEntries.some((entry) => entry.issue.severity === "error")
+                      ? "bg-rose-500"
+                      : "bg-amber-400",
+                  )}
+                />
+              )}
+            </button>
+          )}
 
           {/* Divider */}
           <div className="mx-2 h-px bg-stone-100" />
@@ -1057,17 +1705,6 @@ const Sidebar = ({
           /* Tab bar */
           <div className="flex items-center gap-0.5 flex-1 min-w-0">
             <button
-              onClick={() => setSidebarTab("checklist")}
-              className={cn(
-                "px-2 py-1 text-[11px] font-medium rounded-md transition-colors",
-                sidebarTab === "checklist"
-                  ? "bg-stone-100 text-stone-800"
-                  : "text-stone-500 hover:text-stone-700",
-              )}
-            >
-              Checklist
-            </button>
-            <button
               onClick={() => setSidebarTab("inbox")}
               className={cn(
                 "px-2 py-1 text-[11px] font-medium rounded-md transition-colors flex items-center gap-1",
@@ -1088,6 +1725,17 @@ const Sidebar = ({
                 </span>
               )}
             </button>
+            <button
+              onClick={() => setSidebarTab("facts")}
+              className={cn(
+                "px-2 py-1 text-[11px] font-medium rounded-md transition-colors",
+                sidebarTab === "facts"
+                  ? "bg-stone-100 text-stone-800"
+                  : "text-stone-500 hover:text-stone-700",
+              )}
+            >
+              Facts Check
+            </button>
           </div>
         ) : (
           <span className="text-xs font-medium text-stone-600">
@@ -1105,14 +1753,14 @@ const Sidebar = ({
       </div>
 
       {/* Tab Content */}
-      {sidebarTab === "checklist" && hasApplications ? (
-        /* Checklist tab — per-application document progress, full height, no upload zone */
+      {sidebarTab === "facts" && hasApplications ? (
+        /* Facts Check tab — unresolved fact/document issues, full height, no upload zone */
         <div className="flex-1 overflow-y-auto scrollbar-hide px-2 py-2 min-h-0 flex flex-col">
-          <ApplicationDocumentChecklist
-            applications={applications}
-            parties={parties}
+          <FactCheckIssueList
+            issueEntries={factIssueEntries}
+            allFiles={allFiles}
             allGroups={allGroups}
-            onNavigate={navigateToDocumentGroup}
+            onIssueClick={setSelectedFactIssueId}
           />
         </div>
       ) : (
@@ -1252,6 +1900,26 @@ const Sidebar = ({
         {...{ webkitdirectory: "", directory: "" } as React.InputHTMLAttributes<HTMLInputElement>}
         multiple
       />
+
+      <AnimatePresence>
+        {selectedFactIssueEntry && (
+          <FactCheckIssueModal
+            entry={selectedFactIssueEntry}
+            allFiles={allFiles}
+            allGroups={allGroups}
+            onClose={() => setSelectedFactIssueId(null)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {forwardModalOpen && forwardingIssue && (
+          <ForwardToClientModal
+            issue={forwardingIssue}
+            onClose={closeForwardModal}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://api.cosxai.com/schemas/forms/partner_visa_outside_uk/v1.0.0",
+  "title": "UK Partner Visa (Outside UK) Application Schema",
+  "description": "Complete application form for UK family visa - partner route for applicants currently outside the United Kingdom",
+  "x-llmHint": "UK Partner Visa (Appendix FM) for applicants outside UK. Match: VAF4A application forms, partner visa questionnaire responses.",
+  "version": "1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "visaType",
+    "biometrics",
+    "currentImmigrationStatus",
+    "contactInformation",
+    "personalDetails",
+    "identityDocuments",
+    "sexRelationship",
+    "addressInformation",
+    "plannedTravel",
+    "language",
+    "familyInformation",
+    "crownDependency",
+    "ukMedical",
+    "nationalInsurance",
+    "applicantPublicFunds",
+    "specialCountryTravelHistory",
+    "ukTravelHistory",
+    "worldTravelHistory",
+    "immigrationHistory",
+    "immigrationBreach",
+    "convictions",
+    "character",
+    "employmentHistory",
+    "sponsor",
+    "sponsorFinance",
+    "accommodation",
+    "immigrationAdviser",
+    "feeWaiver"
+  ],
+  "properties": {
+    "visaType": {
+      "$ref": "../molecules/VisaType.json#/definitions/VisaType",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "biometrics": {
+      "$ref": "../molecules/Biometrics.json#/definitions/Biometrics",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "contactInformation": {
+      "$ref": "../molecules/Contact.json#/definitions/ContactInformation",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "personalDetails": {
+      "$ref": "../molecules/Base.json#/definitions/PersonalDetails",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "identityDocuments": {
+      "$ref": "../molecules/Base.json#/definitions/IdentityDocuments",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "sexRelationship": {
+      "$ref": "../molecules/SexRelationship.json#/definitions/SexRelationship",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "addressInformation": {
+      "$ref": "../molecules/Address.json#/definitions/AddressInformation",
+      "x-section": "residence-status",
+      "x-sectionTitle": "Residence & Status",
+      "x-sectionOrder": 2
+    },
+    "currentImmigrationStatus": {
+      "$ref": "../molecules/CurrentImmigrationStatus.json#/definitions/CurrentImmigrationStatus",
+      "x-section": "residence-status",
+      "x-sectionTitle": "Residence & Status",
+      "x-sectionOrder": 2
+    },
+    "plannedTravel": {
+      "$ref": "../molecules/Travel.json#/definitions/PlannedTravelDates",
+      "x-section": "travel",
+      "x-sectionTitle": "Travel",
+      "x-sectionOrder": 3
+    },
+    "specialCountryTravelHistory": {
+      "$ref": "../molecules/Travel.json#/definitions/SpecialCountryTravelHistory",
+      "x-section": "travel",
+      "x-sectionTitle": "Travel",
+      "x-sectionOrder": 3
+    },
+    "ukTravelHistory": {
+      "$ref": "../molecules/Travel.json#/definitions/UKTravelHistory",
+      "x-section": "travel",
+      "x-sectionTitle": "Travel",
+      "x-sectionOrder": 3
+    },
+    "worldTravelHistory": {
+      "$ref": "../molecules/Travel.json#/definitions/WorldTravelHistory",
+      "x-section": "travel",
+      "x-sectionTitle": "Travel",
+      "x-sectionOrder": 3
+    },
+    "language": {
+      "$ref": "../molecules/Language.json#/definitions/Language",
+      "x-section": "english-language",
+      "x-sectionTitle": "English Language",
+      "x-sectionOrder": 4
+    },
+    "familyInformation": {
+      "$ref": "../molecules/Family.json#/definitions/FamilyInformation",
+      "x-section": "family",
+      "x-sectionTitle": "Family",
+      "x-sectionOrder": 5
+    },
+    "crownDependency": {
+      "$ref": "../molecules/CrownDependency.json#/definitions/CrownDependency",
+      "x-section": "uk-ties",
+      "x-sectionTitle": "UK Ties",
+      "x-sectionOrder": 6
+    },
+    "ukMedical": {
+      "$ref": "../molecules/UKMedical.json#/definitions/UKMedical",
+      "x-section": "uk-ties",
+      "x-sectionTitle": "UK Ties",
+      "x-sectionOrder": 6
+    },
+    "nationalInsurance": {
+      "$ref": "../molecules/NationalInsurance.json#/definitions/NationalInsurance",
+      "x-section": "uk-ties",
+      "x-sectionTitle": "UK Ties",
+      "x-sectionOrder": 6
+    },
+    "applicantPublicFunds": {
+      "$ref": "../molecules/PartnerFinance.json#/definitions/PublicFunds",
+      "x-section": "uk-ties",
+      "x-sectionTitle": "UK Ties",
+      "x-sectionOrder": 6
+    },
+    "immigrationHistory": {
+      "$ref": "../molecules/ImmigrationHistory.json#/definitions/ImmigrationHistory",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 7
+    },
+    "immigrationBreach": {
+      "$ref": "../molecules/ImmigrationBreach.json#/definitions/ImmigrationBreach",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 7
+    },
+    "convictions": {
+      "$ref": "../molecules/Convictions.json#/definitions/Convictions",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 7
+    },
+    "character": {
+      "$ref": "../molecules/Character.json#/definitions/CriminalityAndCharacter",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 7
+    },
+    "employmentHistory": {
+      "$ref": "../molecules/EmploymentHistory.json#/definitions/EmploymentHistory",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 7
+    },
+    "sponsor": {
+      "$ref": "../molecules/Sponsor.json#/definitions/Sponsor",
+      "x-section": "sponsor-accommodation",
+      "x-sectionTitle": "Sponsor & Accommodation",
+      "x-sectionOrder": 8
+    },
+    "sponsorFinance": {
+      "$ref": "../molecules/PartnerFinance.json#/definitions/Finance",
+      "x-section": "sponsor-accommodation",
+      "x-sectionTitle": "Sponsor & Accommodation",
+      "x-sectionOrder": 8
+    },
+    "accommodation": {
+      "$ref": "../molecules/Accommodation.json#/definitions/Accommodation",
+      "x-section": "sponsor-accommodation",
+      "x-sectionTitle": "Sponsor & Accommodation",
+      "x-sectionOrder": 8
+    },
+    "immigrationAdviser": {
+      "$ref": "../molecules/ImmigrationAdviser.json#/definitions/ImmigrationAdviser",
+      "x-section": "application-admin",
+      "x-sectionTitle": "Application Admin",
+      "x-sectionOrder": 9
+    },
+    "feeWaiver": {
+      "$ref": "../molecules/FeeWaiver.json#/definitions/FeeWaiver",
+      "x-section": "application-admin",
+      "x-sectionTitle": "Application Admin",
+      "x-sectionOrder": 9
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pre-Assessment Questionnaire - Skilled Worker",
+  "description": "Case-level risk assessment for UK Skilled Worker Visa applications. Captures sponsorship validity, salary threshold compliance, maintenance funding strategy, dependant logistics, and multi-entity document disambiguation that UKVI online forms do not collect.",
+  "version": "1.1.0",
+  "visaType": "SkilledWorker",
+
+  "metadata": {
+    "purpose": "Case risk assessment before application processing",
+    "maxQuestions": 10,
+    "estimatedCompletionTime": "4-6 minutes"
+  },
+
+  "questions": [
+    {
+      "id": "SW-01",
+      "category": "Application Type",
+      "question": "What type of Skilled Worker application is this?",
+      "type": "select",
+      "options": [
+        "New application — applying from outside the UK",
+        "Extension — extending current Skilled Worker visa with same employer",
+        "Extension — extending current Skilled Worker visa with new employer",
+        "Switch — switching from a different visa category within the UK"
+      ],
+      "required": true,
+      "rationale": "The application type determines the form variant (VAF, FLR), document requirements (TB test for overseas, BRP for in-country), and whether the continuous residence clock is affected. Switching from certain visa categories (e.g., Visitor) is not permitted and must be flagged early."
+    },
+
+    {
+      "id": "SW-02",
+      "category": "Certificate of Sponsorship",
+      "question": "What is the status of the Certificate of Sponsorship (CoS)?",
+      "type": "select",
+      "options": [
+        "CoS assigned and reference number available",
+        "CoS requested but not yet assigned by sponsor",
+        "Sponsor has confirmed they will assign a CoS but no timeline given",
+        "Unsure whether the employer has a sponsor licence"
+      ],
+      "required": true,
+      "rationale": "A valid CoS is the absolute prerequisite for a Skilled Worker application. The UKVI form requires the CoS reference number but does not assess readiness. An unassigned CoS or an unlicensed sponsor means the application cannot proceed, and early detection avoids wasted preparation."
+    },
+
+    {
+      "id": "SW-03",
+      "category": "Salary & SOC Code",
+      "question": "Does the offered salary meet the minimum threshold for the specific SOC code, and is the role at RQF Level 6 or above?",
+      "type": "select",
+      "options": [
+        "Yes — salary meets or exceeds the general threshold (GBP 38,700) and the going rate",
+        "Salary meets the going rate but is below the general threshold — relying on a tradeable points exception",
+        "Salary is below both thresholds — role is on the Immigration Salary List (ISL)",
+        "New entrant rate applies (e.g., under 26, PhD, or switching from Student visa)",
+        "Unsure whether salary meets the requirements"
+      ],
+      "required": true,
+      "rationale": "Salary threshold compliance is multi-layered: general threshold, occupation-specific going rate, tradeable points, new entrant discounts, and ISL rates. The UKVI form captures the salary figure but does not validate it against the correct threshold. Incorrect salary assessment is a common refusal ground."
+    },
+
+    {
+      "id": "SW-04",
+      "category": "Sponsor Compliance",
+      "question": "Are there any concerns about the sponsor employer's compliance history or licence status?",
+      "type": "select",
+      "options": [
+        "No concerns — established employer with clean compliance record",
+        "Employer is a small or newly licensed sponsor (licence granted within last 12 months)",
+        "Employer has previously had compliance issues or a sponsor licence revoked",
+        "Employer operates in a UKVI high-risk sector (care, hospitality, food processing)",
+        "Unsure of sponsor's compliance history"
+      ],
+      "required": true,
+      "rationale": "UKVI conducts genuineness assessments of the job and sponsor. Sponsors in high-risk sectors or with compliance issues face greater scrutiny, which can trigger interviews or refusals. The UKVI form captures the sponsor licence number but does not assess compliance risk."
+    },
+
+    {
+      "id": "SW-05",
+      "category": "Maintenance Funds",
+      "question": "How will the maintenance (living costs) requirement be met?",
+      "type": "select",
+      "options": [
+        "Sponsor has certified maintenance on the CoS (Cert A) — no personal funds needed",
+        "Applicant will show GBP 1,270 held for 28 consecutive days in personal account",
+        "Applicant will show GBP 1,270 plus additional funds for dependants",
+        "Unsure whether sponsor will certify or personal funds are needed"
+      ],
+      "required": true,
+      "rationale": "If the sponsor certifies maintenance on the CoS, the applicant does not need to provide bank statements. This fundamentally changes the document checklist. The UKVI form asks about funds but does not clarify whether the sponsor has certified, leading to unnecessary document preparation or missing evidence."
+    },
+
+    {
+      "id": "SW-06",
+      "category": "Dependants",
+      "question": "Are dependants (partner and/or children) applying at the same time or planning to apply later?",
+      "type": "select",
+      "options": [
+        "No dependants applying",
+        "Partner only — applying at the same time",
+        "Partner and children — applying at the same time",
+        "Children only — applying at the same time",
+        "Dependants will apply separately at a later date"
+      ],
+      "required": true,
+      "rationale": "Dependant applications affect maintenance fund calculations (additional GBP 285 per dependant per month if not sponsor-certified), require relationship evidence (marriage/birth certificates), and influence application timing strategy. The UKVI form collects dependant details but does not assess the logistics or evidence readiness."
+    },
+
+    {
+      "id": "SW-07",
+      "category": "English Language",
+      "question": "Does the applicant have the required English language evidence (CEFR B1 for applications from January 2026)?",
+      "type": "select",
+      "options": [
+        "SELT test passed at B1 or above (approved provider, within validity)",
+        "SELT test passed at B1 or above but may have expired (taken more than 2 years ago)",
+        "Exempt — national of majority English-speaking country",
+        "Exempt — degree taught in English (with ECCTIS confirmation if non-UK degree)",
+        "Exempt — previously met the requirement in a successful UK visa application",
+        "Not yet taken the test or test result pending"
+      ],
+      "required": true,
+      "rationale": "From January 2026, the English language requirement increased from B1 to B2 for new Skilled Worker applicants. The UKVI form asks about English ability but does not verify the test validity period or confirm that the specific test provider is on the approved list. Expired or unapproved tests are a preventable refusal ground."
+    },
+
+    {
+      "id": "SW-08",
+      "category": "Immigration History",
+      "question": "Does the applicant have any immigration history issues that could affect the application (e.g., previous overstay, visa refusal, curtailment, or adverse immigration decision)?",
+      "type": "select",
+      "options": [
+        "No immigration history issues",
+        "Previous UK visa refusal — but on different grounds or circumstances have changed",
+        "Previous overstay — but within the 28-day grace period",
+        "Previous overstay — beyond 28 days, or removal/deportation involved",
+        "Previous application refused on deception or suitability grounds"
+      ],
+      "required": true,
+      "rationale": "Immigration history directly affects suitability assessment under Part 9 of the Immigration Rules. An overstay beyond 28 days triggers a mandatory re-entry ban. Previous deception findings can result in 10-year bans. The UKVI form asks general questions about previous applications but does not probe for the specific adverse history patterns that determine case viability."
+    },
+
+    {
+      "id": "SW-09",
+      "category": "Document Ownership — Multi-Entity",
+      "question": "How many individuals' documents will be uploaded for this application (e.g., applicant's passport plus dependant passports, applicant's bank statements plus partner's bank statements)?",
+      "type": "select",
+      "options": [
+        "Applicant only — all documents belong to one person",
+        "Applicant + partner — two sets of identity and/or financial documents",
+        "Applicant + partner + children — three or more individuals' documents",
+        "Applicant + children only — no partner documents"
+      ],
+      "required": true,
+      "rationale": "When dependants apply together, multiple passports, birth certificates, bank statements and employment letters from different individuals are uploaded into the same case. Without upfront entity declaration, AI extraction cannot reliably assign documents to the correct person — e.g., distinguishing the applicant's passport from a dependant child's passport, or the applicant's bank statements from the partner's. This question establishes the entity count to guide document classification and profile mapping."
+    },
+
+    {
+      "id": "SW-10",
+      "category": "Document Ownership — Financial",
+      "question": "Whose bank statements and financial documents will be provided?",
+      "type": "select",
+      "options": [
+        "Applicant's personal accounts only",
+        "Applicant's and partner's separate accounts",
+        "Joint account(s) shared between applicant and partner",
+        "Combination of personal and joint accounts",
+        "Not applicable — sponsor certified maintenance on CoS"
+      ],
+      "required": true,
+      "dependsOn": {
+        "questionId": "SW-05",
+        "value": "Applicant will show GBP 1,270 held for 28 consecutive days in personal account"
+      },
+      "rationale": "Bank statements from different account holders are frequently mixed when uploaded in bulk. The AI must know whether statements belong to the applicant, the partner, or a joint account to correctly validate the 28-day maintenance fund requirement. Joint accounts require different handling (both names verified) versus personal accounts (single name matched to applicant or dependant)."
+    }
+  ]
+}

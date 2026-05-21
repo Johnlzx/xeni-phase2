@@ -1,0 +1,751 @@
+/**
+ * Form Components - Liquid Glass Design System
+ * Apple-inspired dynamic glass forms with adaptive feedback and fluid interactions
+ */
+
+/* Base Form Styling */
+.form {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+/* Form Group with Glass Container */
+.form-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.form-group-inline {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-4);
+}
+
+/* Form Labels with Glass Typography */
+.form-label {
+    font-size: var(--font-sm);
+    font-weight: var(--font-medium);
+    color: var(--text-on-glass);
+    line-height: var(--leading-snug);
+    margin-bottom: var(--space-1);
+    position: relative;
+    user-select: none;
+}
+
+.form-label.required::after {
+    content: '*';
+    color: var(--danger-color);
+    margin-left: var(--space-1);
+    font-weight: var(--font-bold);
+}
+
+.form-label-optional {
+    font-size: var(--font-xs);
+    color: var(--text-on-glass-secondary);
+    font-weight: var(--font-normal);
+    margin-left: var(--space-2);
+}
+
+/* Liquid Glass Form Inputs */
+.form-input,
+.form-textarea,
+.form-select {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-fluid);
+    font-size: var(--font-sm);
+    font-family: inherit;
+    line-height: var(--leading-snug);
+    resize: none;
+
+    /* Liquid Glass Material Properties */
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    background: var(--bg-glass-base);
+    border: 2px solid var(--border-glass);
+    color: var(--text-on-glass);
+
+    /* Fluid Transitions */
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-gentle),
+    transform var(--fluid-duration-fast) var(--fluid-ease-smooth),
+    box-shadow var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+/* Enhanced Placeholder Styling */
+.form-input::placeholder,
+.form-textarea::placeholder {
+    color: var(--text-muted);
+    font-weight: var(--font-normal);
+    transition: opacity var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+/* Focus State with Dynamic Glass Ring */
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus {
+    outline: none;
+    backdrop-filter: blur(var(--glass-blur-intense)) saturate(1.3);
+    background: var(--bg-glass-elevated);
+    border-color: var(--primary-color);
+    box-shadow: var(--glass-focus-ring), var(--shadow-glass-md);
+    transform: translateY(-1px);
+}
+
+.form-input:focus::placeholder,
+.form-textarea:focus::placeholder {
+    opacity: 0.3;
+}
+
+/* Hover State */
+.form-input:hover:not(:focus),
+.form-textarea:hover:not(:focus),
+.form-select:hover:not(:focus) {
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.2);
+    background: var(--bg-glass-elevated);
+    border-color: var(--border-glass-strong);
+    box-shadow: var(--shadow-glass-sm);
+}
+
+/* Input Sizes */
+.form-input-sm,
+.form-textarea-sm,
+.form-select-sm {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-xs);
+    border-radius: var(--radius-lg);
+}
+
+.form-input-lg,
+.form-textarea-lg,
+.form-select-lg {
+    padding: var(--space-4) var(--space-5);
+    font-size: var(--font-base);
+    border-radius: var(--radius-2xl);
+}
+
+/* Textarea Specific Styling */
+.form-textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.form-textarea-auto {
+    resize: none;
+    overflow: hidden;
+    min-height: auto;
+}
+
+/* Enhanced Select Styling */
+.form-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right var(--space-3) center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+    padding-right: var(--space-10);
+    cursor: pointer;
+}
+
+.form-select:focus {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%23667eea' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* Multi-Select Styling */
+.form-select[multiple] {
+    background-image: none;
+    padding-right: var(--space-4);
+    min-height: 120px;
+}
+
+.form-select[multiple] option {
+    padding: var(--space-2);
+    margin: var(--space-1);
+    border-radius: var(--radius-md);
+}
+
+/* Liquid Glass Checkbox and Radio */
+.form-check {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    cursor: pointer;
+    user-select: none;
+}
+
+.form-check-input {
+    position: relative;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    cursor: pointer;
+    appearance: none;
+    border-radius: var(--radius-md);
+
+    /* Glass Material */
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    background: var(--bg-glass-base);
+    border: 2px solid var(--border-glass-strong);
+
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+.form-check-input[type="radio"] {
+    border-radius: var(--radius-full);
+}
+
+/* Checkbox/Radio Checked State */
+.form-check-input:checked {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.3);
+}
+
+.form-check-input:checked::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    background: white;
+    border-radius: var(--radius-full);
+}
+
+.form-check-input[type="checkbox"]:checked::before {
+    content: '✓';
+    width: auto;
+    height: auto;
+    font-size: 12px;
+    font-weight: bold;
+    color: white;
+    background: none;
+}
+
+/* Checkbox/Radio Focus State */
+.form-check-input:focus {
+    outline: none;
+    box-shadow: var(--glass-focus-ring);
+    transform: scale(1.1);
+}
+
+/* Checkbox/Radio Hover State */
+.form-check-input:hover:not(:checked) {
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.2);
+    background: rgba(255, 255, 255, 0.8);
+    border-color: var(--border-glass-strong);
+}
+
+.form-check-label {
+    font-size: var(--font-sm);
+    color: var(--text-on-glass);
+    line-height: var(--leading-snug);
+    cursor: pointer;
+}
+
+/* Toggle Switch with Liquid Glass */
+.form-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    cursor: pointer;
+    user-select: none;
+}
+
+.form-switch-input {
+    position: relative;
+    width: 48px;
+    height: 24px;
+    margin: 0;
+    cursor: pointer;
+    appearance: none;
+    border-radius: var(--radius-full);
+
+    /* Glass Material */
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    background: rgba(255, 255, 255, 0.6);
+    border: 2px solid var(--border-glass);
+
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+.form-switch-input::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-glass-sm);
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-bouncy);
+}
+
+.form-switch-input:checked {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.form-switch-input:checked::before {
+    left: 26px;
+    box-shadow: var(--shadow-glass-md);
+}
+
+.form-switch-input:focus {
+    outline: none;
+    box-shadow: var(--glass-focus-ring);
+}
+
+.form-switch-label {
+    font-size: var(--font-sm);
+    color: var(--text-on-glass);
+    cursor: pointer;
+}
+
+/* Input Groups with Glass Continuity */
+.form-input-group {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border-radius: var(--radius-fluid);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    background: rgba(255, 255, 255, 0.6);
+    border: 2px solid var(--border-glass);
+    overflow: hidden;
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+.form-input-group:focus-within {
+    backdrop-filter: blur(var(--glass-blur-intense)) saturate(1.3);
+    background: rgba(255, 255, 255, 0.8);
+    border-color: var(--primary-color);
+    box-shadow: var(--glass-focus-ring), var(--shadow-glass-md);
+}
+
+.form-input-group .form-input {
+    border: none;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+    border-radius: 0;
+    flex: 1;
+}
+
+.form-input-group .form-input:focus {
+    transform: none;
+    box-shadow: none;
+}
+
+.form-input-addon {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--space-3);
+    background: linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.1) 0%,
+            rgba(255, 255, 255, 0.05) 100%
+    );
+    color: var(--text-on-glass);
+    font-size: var(--font-sm);
+    white-space: nowrap;
+    border-right: 1px solid var(--border-glass-subtle);
+}
+
+.form-input-addon:last-child {
+    border-right: none;
+    border-left: 1px solid var(--border-glass-subtle);
+}
+
+/* Range Slider with Liquid Glass */
+.form-range {
+    width: 100%;
+    height: 6px;
+    margin: var(--space-3) 0;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.form-range::-webkit-slider-track {
+    height: 6px;
+    border-radius: var(--radius-full);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--border-glass);
+}
+
+.form-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: var(--primary-color);
+    box-shadow: var(--shadow-glass-md);
+    cursor: pointer;
+    margin-top: -7px;
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+.form-range::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: var(--shadow-glass-lg);
+}
+
+.form-range:focus::-webkit-slider-thumb {
+    outline: none;
+    box-shadow: var(--glass-focus-ring), var(--shadow-glass-md);
+}
+
+/* Firefox Range Slider */
+.form-range::-moz-range-track {
+    height: 6px;
+    border-radius: var(--radius-full);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--border-glass);
+}
+
+.form-range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: var(--primary-color);
+    box-shadow: var(--shadow-glass-md);
+    cursor: pointer;
+    border: none;
+}
+
+/* Form Validation States */
+.form-group.valid .form-input,
+.form-group.valid .form-textarea,
+.form-group.valid .form-select {
+    border-color: var(--success-color);
+    background: linear-gradient(
+            135deg,
+            rgba(16, 185, 129, 0.08) 0%,
+            rgba(255, 255, 255, 0.6) 100%
+    );
+}
+
+.form-group.valid .form-input:focus,
+.form-group.valid .form-textarea:focus,
+.form-group.valid .form-select:focus {
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15), var(--shadow-glass-md);
+}
+
+.form-group.invalid .form-input,
+.form-group.invalid .form-textarea,
+.form-group.invalid .form-select {
+    border-color: var(--danger-color);
+    background: linear-gradient(
+            135deg,
+            rgba(239, 68, 68, 0.08) 0%,
+            rgba(255, 255, 255, 0.6) 100%
+    );
+}
+
+.form-group.invalid .form-input:focus,
+.form-group.invalid .form-textarea:focus,
+.form-group.invalid .form-select:focus {
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15), var(--shadow-glass-md);
+}
+
+/* Form Feedback Messages */
+.form-feedback {
+    margin-top: var(--space-1);
+    font-size: var(--font-xs);
+    line-height: var(--leading-snug);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.form-feedback.valid {
+    color: var(--success-color);
+}
+
+.form-feedback.invalid {
+    color: var(--danger-color);
+}
+
+.form-feedback::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background-size: 16px;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.form-feedback.valid::before {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2310b981'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 13l4 4L19 7'/%3E%3C/svg%3E");
+}
+
+.form-feedback.invalid::before {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ef4444'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/%3E%3C/svg%3E");
+}
+
+/* Disabled State */
+.form-input:disabled,
+.form-textarea:disabled,
+.form-select:disabled,
+.form-check-input:disabled,
+.form-switch-input:disabled,
+.form-range:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    backdrop-filter: blur(var(--glass-blur-subtle)) saturate(0.8);
+    background: rgba(255, 255, 255, 0.3);
+    border-color: var(--border-glass-subtle);
+}
+
+.form-check:has(.form-check-input:disabled),
+.form-switch:has(.form-switch-input:disabled) {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Form Fieldset with Glass Container */
+.form-fieldset {
+    border: 2px solid var(--border-glass);
+    border-radius: var(--radius-2xl);
+    padding: var(--space-6);
+    margin: var(--space-4) 0;
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    background: rgba(255, 255, 255, 0.4);
+    position: relative;
+}
+
+.form-legend {
+    font-size: var(--font-base);
+    font-weight: var(--font-semibold);
+    color: var(--text-on-glass);
+    padding: 0 var(--space-2);
+    background: var(--bg-glass-base);
+    border-radius: var(--radius-md);
+    position: relative;
+    margin-left: var(--space-2);
+}
+
+/* File Input with Glass Design */
+.form-file {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+}
+
+.form-file-input {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+
+.form-file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-fluid);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    background: rgba(255, 255, 255, 0.6);
+    border: 2px dashed var(--border-glass);
+    color: var(--text-on-glass);
+    font-size: var(--font-sm);
+    cursor: pointer;
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+.form-file:hover .form-file-label {
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.2);
+    background: rgba(255, 255, 255, 0.8);
+    border-color: var(--border-glass-strong);
+    transform: translateY(-1px);
+}
+
+.form-file-input:focus + .form-file-label {
+    outline: none;
+    box-shadow: var(--glass-focus-ring);
+    border-color: var(--primary-color);
+}
+
+/* Search Input with Glass Enhancement */
+.form-search {
+    position: relative;
+}
+
+.form-search .form-input {
+    padding-left: var(--space-10);
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'/%3E%3C/svg%3E");
+    background-position: left var(--space-3) center;
+    background-repeat: no-repeat;
+    background-size: 20px;
+}
+
+.form-search .form-input:focus {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23667eea'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'/%3E%3C/svg%3E");
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-3);
+    }
+
+    .form-group-inline {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-2);
+    }
+
+    .form-input,
+    .form-textarea,
+    .form-select {
+        padding: var(--space-3);
+        font-size: var(--font-sm);
+        border-radius: var(--radius-lg);
+    }
+
+    .form-input-group {
+        border-radius: var(--radius-lg);
+    }
+
+    .form-fieldset {
+        padding: var(--space-4);
+        border-radius: var(--radius-xl);
+    }
+}
+
+/* Dark Theme Adaptations */
+[data-theme="dark"] .form-label {
+    color: var(--text-on-glass-light);
+}
+
+[data-theme="dark"] .form-label-optional {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-textarea,
+[data-theme="dark"] .form-select {
+    color: var(--text-on-glass-light);
+}
+
+[data-theme="dark"] .form-input::placeholder,
+[data-theme="dark"] .form-textarea::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+[data-theme="dark"] .form-check-label,
+[data-theme="dark"] .form-switch-label {
+    color: var(--text-on-glass-light);
+}
+
+[data-theme="dark"] .form-legend {
+    color: var(--text-on-glass-light);
+}
+
+[data-theme="dark"] .form-file-label {
+    color: var(--text-on-glass-light);
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+    .form-input,
+    .form-textarea,
+    .form-select,
+    .form-check-input,
+    .form-switch-input {
+        backdrop-filter: blur(2px);
+        background: rgba(255, 255, 255, 0.95);
+        border: 2px solid var(--text-primary);
+        color: var(--text-primary);
+    }
+
+    .form-input:focus,
+    .form-textarea:focus,
+    .form-select:focus {
+        box-shadow: 0 0 0 3px var(--primary-color);
+    }
+
+    .form-label,
+    .form-check-label,
+    .form-switch-label {
+        color: var(--text-primary);
+        font-weight: var(--font-bold);
+    }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .form-input,
+    .form-textarea,
+    .form-select,
+    .form-check-input,
+    .form-switch-input,
+    .form-input-group,
+    .form-file-label {
+        transition: background-color var(--fluid-duration-fast) ease,
+        border-color var(--fluid-duration-fast) ease;
+    }
+
+    .form-input:focus,
+    .form-textarea:focus,
+    .form-select:focus,
+    .form-file:hover .form-file-label {
+        transform: none;
+    }
+
+    .form-switch-input::before {
+        transition: left var(--fluid-duration-fast) ease;
+    }
+
+    .form-range::-webkit-slider-thumb:hover {
+        transform: none;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .form-input,
+    .form-textarea,
+    .form-select {
+        background: white !important;
+        border: 1px solid black !important;
+        backdrop-filter: none !important;
+        color: black !important;
+    }
+
+    .form-check-input,
+    .form-switch-input {
+        background: white !important;
+        border: 1px solid black !important;
+        backdrop-filter: none !important;
+    }
+
+    .form-label,
+    .form-check-label,
+    .form-switch-label {
+        color: black !important;
+    }
+
+    .form-fieldset {
+        background: white !important;
+        border: 1px solid black !important;
+        backdrop-filter: none !important;
+    }
+} 

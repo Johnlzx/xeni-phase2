@@ -1,0 +1,89 @@
+{
+  "accommodation": {
+    "knowsWhereStaying": true,
+    "ukStayAddresses": [
+      {
+        "stayType": "initial",
+        "address": {
+          "buildingName": "Flat 5",
+          "street": "123 Oxford Street",
+          "townCity": "London",
+          "county": "Greater London",
+          "postcode": "W1D 2HG",
+          "country": "United Kingdom"
+        },
+        "isHomeOfKnownPerson": true,
+        "contactPerson": {
+          "givenName": "David",
+          "familyName": "Smith",
+          "relationship": "Friend",
+          "telephoneNumber": {
+            "countryCode": "+44",
+            "number": "07712345678"
+          }
+        }
+      },
+      {
+        "stayType": "temporary",
+        "stayingWithName": "Holiday Inn Express London",
+        "address": {
+          "buildingName": "275",
+          "street": "Old Street",
+          "townCity": "London",
+          "county": "Greater London",
+          "postcode": "EC1V 9LN",
+          "country": "United Kingdom"
+        },
+        "entryDate": "15-03-2025",
+        "leaveDate": "20-03-2025",
+        "isHomeOfKnownPerson": false
+      },
+      {
+        "stayType": "intendedResidence",
+        "address": {
+          "buildingName": "42",
+          "street": "Richmond Road",
+          "townCity": "Manchester",
+          "county": "Greater Manchester",
+          "postcode": "M13 0PQ",
+          "country": "United Kingdom"
+        },
+        "isHomeOfKnownPerson": true,
+        "contactPerson": {
+          "givenName": "John",
+          "familyName": "Williams",
+          "relationship": "Partner",
+          "telephoneNumber": {
+            "countryCode": "+44",
+            "number": "07898765432"
+          }
+        }
+      }
+    ],
+    "intendedResidenceDetails": {
+      "sponsorOwnsProperty": false,
+      "propertyRentalStatus": "They rent it privately",
+      "numberOfBedrooms": 2,
+      "numberOfOtherRooms": 1,
+      "hasOtherResidents": true,
+      "otherResidents": [
+        {
+          "givenName": "Sarah",
+          "familyName": "Johnson",
+          "dateOfBirth": "15-06-1985",
+          "countryOfNationality": "United Kingdom",
+          "passportNumber": "987654321",
+          "relationshipToSponsor": "Flatmate"
+        },
+        {
+          "givenName": "Michael",
+          "familyName": "Brown",
+          "dateOfBirth": "22-11-1990",
+          "countryOfNationality": "Ireland",
+          "passportNumber": "",
+          "relationshipToSponsor": "Lodger"
+        }
+      ]
+    }
+  }
+}

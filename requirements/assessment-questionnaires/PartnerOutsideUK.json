@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pre-Assessment Questionnaire - Partner (Outside UK)",
+  "description": "Case-level risk assessment for UK Partner Visa applications (Appendix FM) where the applicant is outside the UK. Captures sponsor status depth, relationship evidence inventory, financial threshold compliance, suitability concerns, and multi-entity document disambiguation that UKVI online forms do not collect.",
+  "version": "1.1.0",
+  "visaType": "PartnerOutsideUK",
+
+  "metadata": {
+    "purpose": "Case risk assessment before application processing",
+    "maxQuestions": 10,
+    "estimatedCompletionTime": "4-6 minutes"
+  },
+
+  "questions": [
+    {
+      "id": "POU-01",
+      "category": "Sponsor Immigration Status",
+      "question": "How and when did the UK sponsor obtain their settled status (British citizenship, ILR, or EU settled status)?",
+      "type": "select",
+      "options": [
+        "British citizen by birth",
+        "Naturalised British citizen",
+        "ILR holder — granted within the last 2 years",
+        "ILR holder — granted more than 2 years ago",
+        "EU Settlement Scheme — settled status",
+        "Unsure of sponsor's exact immigration history"
+      ],
+      "required": true,
+      "rationale": "The UKVI form asks if the sponsor is 'settled' but not the route or timing. A recently-granted ILR via a different partner raises serial sponsorship concerns. Naturalisation date affects Section 6(2) eligibility for the applicant's future citizenship."
+    },
+
+    {
+      "id": "POU-02",
+      "category": "Genuine Relationship Evidence",
+      "question": "What types of evidence can the couple provide to demonstrate a genuine and subsisting relationship?",
+      "type": "multiSelect",
+      "options": [
+        "Photographs together across different occasions",
+        "Communication evidence (messages, call logs, video call history)",
+        "Evidence of visits to each other's countries",
+        "Joint financial commitments (transfers, shared expenses)",
+        "Correspondence from third parties acknowledging the relationship",
+        "Marriage/civil partnership certificate",
+        "Evidence of cohabitation (if applicable)"
+      ],
+      "required": true,
+      "rationale": "The UKVI form captures relationship dates but not the evidence inventory. The quality and variety of evidence directly affects refusal risk, particularly for relationships formed online or across distances."
+    },
+
+    {
+      "id": "POU-03",
+      "category": "Financial Requirement",
+      "question": "Which financial category will be relied upon to meet the minimum income requirement (currently GBP 29,000)?",
+      "type": "select",
+      "options": [
+        "Category A — Sponsor's salaried employment (6+ months with same employer)",
+        "Category B — Sponsor's salaried employment (variable income, 12-month average)",
+        "Category C — Non-employment income (pension, rental, dividends)",
+        "Category D — Cash savings (GBP 62,500+ above any threshold shortfall)",
+        "Category F — Self-employment income",
+        "Combination of categories"
+      ],
+      "required": true,
+      "rationale": "Each financial category has different evidence requirements and compliance risks. The UKVI form collects income figures but does not assess which category applies or whether evidence will meet the specific category rules."
+    },
+
+    {
+      "id": "POU-04",
+      "category": "Financial Requirement",
+      "question": "Are there any complications with the sponsor's financial evidence (e.g., recent job change, self-employment, cash-in-hand work, overseas income)?",
+      "type": "select",
+      "options": [
+        "No complications — straightforward salaried employment",
+        "Recent job change (within last 6 months)",
+        "Self-employed with complex accounts",
+        "Multiple income sources or overseas income",
+        "Cash-in-hand or informal employment",
+        "Currently unemployed — relying on savings or other income"
+      ],
+      "required": true,
+      "rationale": "Financial complications are the leading cause of partner visa refusals. The UKVI form captures income amounts but not the complexity factors that determine whether evidence will be ECO-compliant."
+    },
+
+    {
+      "id": "POU-05",
+      "category": "English Language",
+      "question": "Does the applicant have the required English language evidence (CEFR A1 for entry clearance)?",
+      "type": "select",
+      "options": [
+        "SELT test passed (approved provider)",
+        "Exempt — national of majority English-speaking country",
+        "Exempt — academic qualification taught in English (with ECCTIS confirmation)",
+        "Not yet taken the test",
+        "Previously failed the test"
+      ],
+      "required": true,
+      "rationale": "The UKVI form asks about English ability but not the readiness status of evidence. Missing or invalid English language evidence is a common and easily avoidable refusal ground."
+    },
+
+    {
+      "id": "POU-06",
+      "category": "Suitability / Para 322(5)",
+      "question": "Are there any undisclosed issues that could trigger refusal on suitability grounds (e.g., previous use of deception, false documents, undisclosed relationships, or failure to disclose material facts)?",
+      "type": "select",
+      "options": [
+        "No suitability concerns",
+        "Possible concern — inconsistency in previous applications",
+        "Known issue — previously used incorrect information",
+        "Serious concern — deception or false documents involved"
+      ],
+      "required": true,
+      "rationale": "Paragraph 322(5) deception grounds and Section S-EC.2.2 suitability criteria can result in mandatory refusal and re-entry bans. The form asks general character questions but does not probe for the specific deception risks that lawyers must assess."
+    },
+
+    {
+      "id": "POU-07",
+      "category": "Dependants",
+      "question": "Are there dependant children included in this application, and if so, are there any custody or consent issues?",
+      "type": "select",
+      "options": [
+        "No dependant children",
+        "Dependant children included — no custody issues",
+        "Dependant children included — sole custody obtained",
+        "Dependant children included — consent from other parent required",
+        "Dependant children included — custody dispute ongoing"
+      ],
+      "required": true,
+      "rationale": "Dependant children with custody complications can delay or prevent applications. The UKVI form asks for child details but does not assess consent or custody risk which affects case strategy."
+    },
+
+    {
+      "id": "POU-08",
+      "category": "Document Ownership — Multi-Entity",
+      "question": "How many individuals' documents will be uploaded for this application?",
+      "type": "select",
+      "options": [
+        "Applicant only — sponsor will provide their documents separately or later",
+        "Applicant + UK sponsor — both passports, sponsor's financial documents, and sponsor's status evidence",
+        "Applicant + UK sponsor + dependant children — three or more individuals' documents",
+        "Applicant + UK sponsor + dependant children + sponsor's ex-partner — includes divorce/custody documents from a third party"
+      ],
+      "required": true,
+      "rationale": "Partner visa applications involve documents from at least two distinct individuals (applicant and sponsor), often more when dependant children are included. The most common multi-entity confusion scenarios are: (1) two passports uploaded — AI must determine which belongs to the applicant vs the sponsor; (2) bank statements from both the applicant and sponsor — must be attributed to the correct person to validate the correct financial category; (3) sponsor's divorce decree — must not be confused with the applicant's documents; (4) children's birth certificates — must be linked to the correct parent. Upfront entity declaration enables correct document-to-person assignment."
+    },
+
+    {
+      "id": "POU-09",
+      "category": "Document Ownership — Financial",
+      "question": "Whose financial documents (bank statements, payslips, P60s, tax returns, employer letters) will be provided?",
+      "type": "multiSelect",
+      "options": [
+        "UK sponsor's payslips and bank statements (Category A or B)",
+        "UK sponsor's self-employment accounts and tax returns (Category F)",
+        "UK sponsor's savings evidence — bank/building society statements (Category D)",
+        "Applicant's own income or savings evidence",
+        "Joint bank account(s) between applicant and sponsor",
+        "Pension statements or rental income evidence (Category C)",
+        "Both sponsor's and applicant's financial documents (combined income)"
+      ],
+      "required": true,
+      "rationale": "The financial requirement for partner visas can be met through the sponsor's income, the applicant's income (if they have existing UK permission to work), or a combination. Each person's financial documents must be correctly attributed to calculate whether the correct financial category threshold is met. When both parties submit bank statements, the AI must know which statements belong to the sponsor (for the primary income assessment) versus the applicant (for supplementary income). Misattributing a sponsor's payslip to the applicant — or vice versa — can result in an incorrect financial assessment."
+    },
+
+    {
+      "id": "POU-10",
+      "category": "Document Ownership — Sponsor vs Applicant Identity",
+      "question": "Will the sponsor's identity and status documents (passport, BRP, naturalisation certificate, birth certificate) be included in the same upload batch as the applicant's documents?",
+      "type": "select",
+      "options": [
+        "Yes — sponsor's passport/BRP and applicant's passport will both be uploaded",
+        "Yes — sponsor's naturalisation certificate or birth certificate will also be included",
+        "No — sponsor's documents will be provided separately or are already on file",
+        "Unsure — need to check what documents the sponsor will provide"
+      ],
+      "required": true,
+      "rationale": "When both the applicant's and sponsor's passports are uploaded together, AI extraction must reliably distinguish between them. This is critical because passport data populates different sections of the form: applicant passport → personalDetails + identityDocuments; sponsor passport → sponsor.passportNumber + sponsor.passportIssuingAuthority. A misclassification would place the sponsor's passport details in the applicant's identity section or vice versa, potentially causing a mismatch that triggers an ECO query or refusal."
+    }
+  ]
+}

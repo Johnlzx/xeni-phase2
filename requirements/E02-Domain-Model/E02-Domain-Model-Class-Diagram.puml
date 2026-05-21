@@ -1,0 +1,354 @@
+@startuml E02_Matter_Application_Party_Domain_Model
+
+' ============================================================
+' E02 — Matter, Application & Party Domain Model
+' Source: Epic #776, Stories US01–US09
+' Date: 2026-03-26
+' ============================================================
+
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam classHeaderBackgroundColor #F5F5F2
+skinparam classBorderColor #0E4369
+skinparam classArrowColor #0E4369
+skinparam stereotypeCBackgroundColor #D4883C
+skinparam packageBorderColor #0E4369
+skinparam packageFontColor #0E4369
+skinparam noteBorderColor #999999
+skinparam noteFontSize 10
+skinparam linetype ortho
+
+' ============================================================
+' IDENTITY LAYER — Canonical records, route-agnostic
+' ============================================================
+package "Identity Layer" as identity #FAFAF8 {
+
+  class Person {
+    + id : UUID
+    + fullName : String
+    + dateOfBirth : LocalDate
+    + nationality : String
+    + email : String [0..1]
+    + phone : String [0..1]
+    --
+    <i>Canonical individual record.</i>
+    <i>Same person can hold different</i>
+    <i>Party roles across Matters &</i>
+    <i>Applications.</i>
+  }
+
+  class Organisation {
+    + id : UUID
+    + name : String
+    + type : OrgType
+    + sponsorLicenceNumber : String [0..1]
+    + sponsorLicenceRating : String [0..1]
+    --
+    <i>Employers, education providers,</i>
+    <i>recruitment agencies, etc.</i>
+  }
+
+  enum OrgType {
+    EMPLOYER
+    EDUCATION_PROVIDER
+    RECRUITMENT_AGENCY
+    RELOCATION_COMPANY
+    LAW_FIRM
+    OTHER
+  }
+
+  Organisation --> OrgType
+}
+
+' ============================================================
+' CASE LAYER — Engagement & Filing hierarchy
+' ============================================================
+package "Case Layer" as caseLayer #F8F8FF {
+
+  class Matter <<(E,#D4883C) Entity>> {
+    + id : UUID
+    + reference : String
+    + status : MatterStatus
+    + caseType : String
+    + immigrationRoute : String [0..1]
+    + openedAt : Instant
+    + closedAt : Instant [0..1]
+    --
+    <i>Top-level unit of work.</i>
+    <i>Represents the overall client</i>
+    <i>engagement with the firm.</i>
+    <i>Contains 1..* Applications.</i>
+  }
+
+  enum MatterStatus {
+    DRAFT
+    OPEN
+    ON_HOLD
+    CLOSED
+    ARCHIVED
+  }
+
+  class Application <<(E,#D4883C) Entity>> {
+    + id : UUID
+    + matterId : UUID
+    + reference : String
+    + visaRoute : String
+    + applicationType : ApplicationType
+    + status : ApplicationStatus
+    + filedAt : Instant [0..1]
+    + decidedAt : Instant [0..1]
+    + decisionOutcome : DecisionOutcome [0..1]
+    + leadApplicationId : UUID [0..1]
+    --
+    <i>A specific immigration filing</i>
+    <i>to the Home Office.</i>
+    <i>leadApplicationId links dependant</i>
+    <i>applications to the main filing.</i>
+  }
+
+  enum ApplicationType {
+    INITIAL
+    EXTENSION
+    SWITCH
+    ADMINISTRATIVE_REVIEW
+    APPEAL
+    RESUBMISSION
+  }
+
+  enum ApplicationStatus {
+    DRAFT
+    IN_PREPARATION
+    SUBMITTED
+    AWAITING_DECISION
+    APPROVED
+    REFUSED
+    WITHDRAWN
+  }
+
+  enum DecisionOutcome {
+    GRANTED
+    REFUSED
+    WITHDRAWN
+    VOID
+  }
+
+  Matter --> MatterStatus
+  Application --> ApplicationType
+  Application --> ApplicationStatus
+  Application --> DecisionOutcome
+}
+
+' ============================================================
+' PARTY LAYER — Role assignments (relational, not standalone)
+' ============================================================
+package "Party Layer" as partyLayer #FFF8F0 {
+
+  ' ---- Matter-level Parties ----
+
+  abstract class MatterParty <<(R,#4A90D9) Role>> {
+    + id : UUID
+    + matterId : UUID
+    + role : MatterPartyRole
+    + assignedAt : Instant
+    + removedAt : Instant [0..1]
+    --
+    <i>A role assignment linking a</i>
+    <i>Person or Organisation to a</i>
+    <i>Matter in a specific capacity.</i>
+  }
+
+  enum MatterPartyRole {
+    PRIMARY_APPLICANT
+    SPONSOR
+    BILLING_CONTACT
+    LEGAL_REPRESENTATIVE
+    CASEWORKER
+    REFERRING_AGENT
+    SPONSOR_CONTACT
+  }
+
+  ' ---- Application-level Parties ----
+
+  abstract class ApplicationParty <<(R,#4A90D9) Role>> {
+    + id : UUID
+    + applicationId : UUID
+    + role : ApplicationPartyRole
+    + dependantRelationshipType : DependantRelationshipType [0..1]
+    + assignedAt : Instant
+    + removedAt : Instant [0..1]
+    --
+    <i>A role assignment linking a</i>
+    <i>Person or Organisation to an</i>
+    <i>Application in a filing capacity.</i>
+    <i>dependantRelationshipType required</i>
+    <i>only when role = DEPENDANT.</i>
+  }
+
+  enum ApplicationPartyRole {
+    APPLICANT
+    SPONSOR
+    DEPENDANT
+    FINANCIAL_SPONSOR
+    HOST
+    REFEREE
+  }
+
+  enum DependantRelationshipType {
+    .. Work / Student / Non-family ..
+    SPOUSE
+    CIVIL_PARTNER
+    UNMARRIED_PARTNER
+    CHILD_UNDER_18
+    CHILD_OVER_18_EXISTING_PERMISSION
+    .. Family routes (Appendix FM) ..
+    FIANCEE_PROPOSED_CIVIL_PARTNER
+    CHILD_OVER_18_EXCEPTIONAL
+    .. Adult Dependent Relative ..
+    PARENT_GRANDPARENT
+    BROTHER_SISTER_ADULT
+    SON_DAUGHTER_ADULT
+  }
+
+  MatterParty --> MatterPartyRole
+  ApplicationParty --> ApplicationPartyRole
+  ApplicationParty --> DependantRelationshipType : "when DEPENDANT"
+}
+
+' ============================================================
+' RELATIONSHIPS
+' ============================================================
+
+' --- Matter ←→ Application (1..*) ---
+Matter "1" *-- "1..*" Application : contains >
+note on link
+  US07: Every Application belongs
+  to exactly one Matter.
+  Applications cannot be moved
+  between Matters.
+end note
+
+' --- Application self-ref: lead ←→ dependant ---
+Application "0..1" <-- "0..*" Application : leadApplicationId\n(dependant links\nto lead filing)
+note right of Application
+  <b>US09</b>: Dependant Applications
+  link to a lead Application.
+  Informational — no automatic
+  status propagation.
+  Evidence can be shared across
+  linked Applications.
+end note
+
+' --- Matter ←→ MatterParty (roles) ---
+Matter "1" -- "1..*" MatterParty : has roles >
+
+' --- Application ←→ ApplicationParty (roles) ---
+Application "1" -- "1..*" ApplicationParty : has roles >
+
+' --- Party → Person or Organisation (polymorphic) ---
+MatterParty "0..*" --> "1" Person : assignedPerson
+MatterParty "0..*" --> "0..1" Organisation : assignedOrganisation
+ApplicationParty "0..*" --> "1" Person : assignedPerson
+ApplicationParty "0..*" --> "0..1" Organisation : assignedOrganisation
+
+' ============================================================
+' CARDINALITY CONSTRAINTS (from US03 & US06)
+' ============================================================
+
+note bottom of MatterParty
+  <b>Matter-level cardinality (US03)</b>
+  ┌─────────────────────────┬──────────┬─────┬────────────────┐
+  │ Role                    │ Required │ Max │ Conditional    │
+  ├─────────────────────────┼──────────┼─────┼────────────────┤
+  │ PRIMARY_APPLICANT       │ Yes      │ 1   │ —              │
+  │ SPONSOR                 │ No *     │ 1   │ —              │
+  │ BILLING_CONTACT         │ No **    │ 1   │ —              │
+  │ LEGAL_REPRESENTATIVE    │ Yes      │ 1   │ —              │
+  │ CASEWORKER              │ No       │ n   │ —              │
+  │ REFERRING_AGENT         │ No       │ 1   │ —              │
+  │ SPONSOR_CONTACT         │ No       │ 1   │ Sponsor is Org │
+  └─────────────────────────┴──────────┴─────┴────────────────┘
+  * May become conditionally required by case type
+  ** Defaults to Primary Applicant; mandatory once billing live
+end note
+
+note bottom of ApplicationParty
+  <b>Application-level cardinality (US06)</b>
+  ┌─────────────────────────┬──────────┬─────┬──────────────────┐
+  │ Role                    │ Required │ Max │ Route-specific    │
+  ├─────────────────────────┼──────────┼─────┼──────────────────┤
+  │ APPLICANT               │ Yes      │ 1   │ All routes       │
+  │ SPONSOR                 │ No       │ 1   │ Work/Student/Fam │
+  │ DEPENDANT               │ No       │ n   │ Rel types by rte │
+  │ FINANCIAL_SPONSOR       │ No       │ 1   │ All routes       │
+  │ HOST                    │ No       │ 1   │ Visitor routes   │
+  │ REFEREE                 │ No       │ n   │ Citizenship/GT   │
+  └─────────────────────────┴──────────┴─────┴──────────────────┘
+end note
+
+' ============================================================
+' CROSS-LEVEL ROLE MAPPING (US08)
+' ============================================================
+
+note as N_CrossLevel
+  <b>Cross-level role mapping (US08)</b>
+
+  <b>Pre-population on Application creation:</b>
+  Matter.PRIMARY_APPLICANT → Application.APPLICANT (default, overridable)
+  Matter.SPONSOR → Application.SPONSOR (default, overridable)
+
+  <b>Independence rule:</b>
+  Changes at Application level do NOT propagate to Matter level, and vice versa.
+  Linked by <i>default values at creation</i>, not ongoing sync.
+
+  <b>Matter-only roles</b> (never at Application level):
+  BILLING_CONTACT, LEGAL_REPRESENTATIVE, CASEWORKER,
+  REFERRING_AGENT, SPONSOR_CONTACT
+
+  <b>Application-only roles</b> (never at Matter level):
+  DEPENDANT, FINANCIAL_SPONSOR, HOST, REFEREE
+end note
+
+MatterParty .. N_CrossLevel
+ApplicationParty .. N_CrossLevel
+
+' ============================================================
+' SPONSOR CONTACT CONDITIONAL DEPENDENCY
+' ============================================================
+
+note as N_SponsorContact
+  <b>Conditional dependency (US03)</b>
+  SPONSOR_CONTACT can only exist
+  when SPONSOR is present AND
+  SPONSOR is an Organisation.
+  Removing SPONSOR should trigger
+  review/removal of SPONSOR_CONTACT.
+end note
+
+MatterParty .. N_SponsorContact
+
+' ============================================================
+' DEPENDANT RELATIONSHIP CONTEXT (US05/US09)
+' ============================================================
+
+note as N_DependantContext
+  <b>Dependant disambiguation (US05)</b>
+
+  Each Dependant's relationship type
+  determines evidence requirements:
+  • SPOUSE → marriage cert + passport
+  • CHILD_UNDER_18 → birth cert + passport
+  • UNMARRIED_PARTNER → 2yr cohabitation evidence
+
+  Relationship types constrained by
+  immigration route of the Application.
+
+  <b>Linked filings (US09)</b>
+  Dependant may also have their own
+  Application record (linked via
+  leadApplicationId). Evidence can be
+  shared across linked Applications.
+end note
+
+ApplicationParty .. N_DependantContext
+
+@enduml

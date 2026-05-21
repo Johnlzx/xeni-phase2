@@ -1,0 +1,98 @@
+{
+  "visaType": "Standard Visitor",
+  "visaTypeSlug": "visitor",
+  "source": "Document & Visa Logic Review.docx",
+  "sections": {
+    "A": {
+      "sectionName": "Applicant Identity",
+      "sectionKey": "applicant-identity",
+      "documents": [
+        "PASSPORT",
+        "NATIONAL_IDENTIFICATION_CARD",
+        "BIOMETRIC_RESIDENCE_PERMIT",
+        "EVISA_SHARE_CODE",
+        "BIRTH_CERTIFICATE"
+      ]
+    },
+    "B": {
+      "sectionName": "Contact & Address",
+      "sectionKey": "contact-address",
+      "documents": [
+        "COUNCIL_TAX_BILL",
+        "UTILITY_BILL"
+      ]
+    },
+    "C": {
+      "sectionName": "Immigration Status",
+      "sectionKey": "immigration-status",
+      "documents": [
+        "INDEFINITE_LEAVE_DOCUMENT",
+        "EVISA_SHARE_CODE"
+      ]
+    },
+    "D": {
+      "sectionName": "Visit Purpose & Arrangements",
+      "sectionKey": "visit-purpose",
+      "documents": [
+        "INVITATION_LETTER",
+        "COURSE_ACCEPTANCE_LETTER",
+        "GMC_NMC_CONFIRMATION",
+        "CLINICAL_ATTACHMENT_CONFIRMATION",
+        "REGISTRAR_APPOINTMENT",
+        "RECEPTION_BOOKING"
+      ]
+    },
+    "E": {
+      "sectionName": "Travel Plans & Accommodation",
+      "sectionKey": "travel-accommodation",
+      "documents": [
+        "FLIGHT_BOOKING",
+        "HOTEL_BOOKING_CONFIRMATION",
+        "ONWARD_JOURNEY_CONFIRMATION",
+        "DESTINATION_COUNTRY_ENTRY_DOCUMENT",
+        "ITINERARY"
+      ]
+    },
+    "F": {
+      "sectionName": "Employment",
+      "sectionKey": "employment",
+      "documents": [
+        "EMPLOYMENT_CONTRACT",
+        "EMPLOYMENT_LETTER",
+        "PAYSLIP"
+      ]
+    },
+    "G": {
+      "sectionName": "Financial Overview",
+      "sectionKey": "financial-overview",
+      "documents": [
+        "BANK_STATEMENT",
+        "BANK_LETTER",
+        "FINANCIAL_SPONSORSHIP_LETTER",
+        "SPONSOR_SUPPORT_LETTER"
+      ]
+    },
+    "H": {
+      "sectionName": "Travel History",
+      "sectionKey": "travel-history",
+      "documents": [
+        "PREVIOUS_PASSPORT"
+      ]
+    },
+    "I": {
+      "sectionName": "Immigration & Character",
+      "sectionKey": "immigration-character",
+      "documents": [
+        "CRIMINAL_RECORD_CERTIFICATE"
+      ]
+    },
+    "J": {
+      "sectionName": "Family",
+      "sectionKey": "family",
+      "documents": [
+        "BIRTH_CERTIFICATE",
+        "MARRIAGE_CERTIFICATE"
+      ]
+    }
+  }
+}

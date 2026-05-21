@@ -819,6 +819,27 @@ const initialState: CaseDetailState = {
   sectionsPendingReanalysis: [],
 };
 
+const updateIssueAcrossState = (
+  state: CaseDetailState,
+  issueId: string,
+  updater: (issue: EnhancedQualityIssue) => EnhancedQualityIssue,
+): Pick<CaseDetailState, "enhancedQualityIssues" | "applications"> => ({
+  enhancedQualityIssues: state.enhancedQualityIssues.map((issue) =>
+    issue.id === issueId ? updater(issue) : issue,
+  ),
+  applications: state.applications.map((app) => {
+    if (!app.enhancedQualityIssues.some((issue) => issue.id === issueId)) {
+      return app;
+    }
+    return {
+      ...app,
+      enhancedQualityIssues: app.enhancedQualityIssues.map((issue) =>
+        issue.id === issueId ? updater(issue) : issue,
+      ),
+    };
+  }),
+});
+
 // ============================================================================
 // Helper Functions for 1:N File-Container Model
 // ============================================================================
@@ -1529,10 +1550,11 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
       },
 
       addDocumentGroup: (templateName: string) => {
+        const newGroupId = `group_${Date.now()}`;
         set(
           (state) => {
             const newGroup: DocumentGroup = {
-              id: `group_${Date.now()}`,
+              id: newGroupId,
               title: templateName,
               originalTitle: templateName,
               tag: templateName,
@@ -1548,6 +1570,7 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
           false,
           "addDocumentGroup",
         );
+        return newGroupId;
       },
 
       deleteDocumentGroup: (groupId: string) => {
@@ -4493,13 +4516,14 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
       // Update issue status
       updateIssueStatus: (issueId: string, status: IssueStatus) => {
         const currentUser = SYSTEM_USERS[0]; // Mock current user
+        const timestamp = new Date().toISOString();
+        const historyId = `history_${Date.now()}`;
         set(
-          (state) => ({
-            enhancedQualityIssues: state.enhancedQualityIssues.map((issue) => {
-              if (issue.id !== issueId) return issue;
+          (state) =>
+            updateIssueAcrossState(state, issueId, (issue) => {
               const historyEntry: IssueHistoryEntry = {
-                id: `history_${Date.now()}`,
-                timestamp: new Date().toISOString(),
+                id: historyId,
+                timestamp,
                 action: "status_changed",
                 performedBy: { id: currentUser.id, name: currentUser.name },
                 previousStatus: issue.status,
@@ -4508,11 +4532,10 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
               return {
                 ...issue,
                 status,
-                updatedAt: new Date().toISOString(),
+                updatedAt: timestamp,
                 history: [...issue.history, historyEntry],
               };
             }),
-          }),
           false,
           "updateIssueStatus"
         );
@@ -4521,33 +4544,34 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
       // Add a note to an issue
       addIssueNote: (issueId: string, note: string) => {
         const currentUser = SYSTEM_USERS[0]; // Mock current user
+        const timestamp = new Date().toISOString();
+        const historyId = `history_${Date.now()}`;
+        const noteId = `note_${Date.now()}`;
         set(
-          (state) => ({
-            enhancedQualityIssues: state.enhancedQualityIssues.map((issue) => {
-              if (issue.id !== issueId) return issue;
+          (state) =>
+            updateIssueAcrossState(state, issueId, (issue) => {
               const historyEntry: IssueHistoryEntry = {
-                id: `history_${Date.now()}`,
-                timestamp: new Date().toISOString(),
+                id: historyId,
+                timestamp,
                 action: "note_added",
                 performedBy: { id: currentUser.id, name: currentUser.name },
                 details: note,
               };
               return {
                 ...issue,
-                updatedAt: new Date().toISOString(),
+                updatedAt: timestamp,
                 notes: [
                   ...issue.notes,
                   {
-                    id: `note_${Date.now()}`,
+                    id: noteId,
                     content: note,
-                    createdAt: new Date().toISOString(),
+                    createdAt: timestamp,
                     createdBy: { id: currentUser.id, name: currentUser.name },
                   },
                 ],
                 history: [...issue.history, historyEntry],
               };
             }),
-          }),
           false,
           "addIssueNote"
         );
@@ -4556,13 +4580,14 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
       // Forward issue to client
       forwardIssueToClient: (issueId: string, data: ForwardToClientData) => {
         const currentUser = SYSTEM_USERS[0]; // Mock current user
+        const timestamp = new Date().toISOString();
+        const historyId = `history_${Date.now()}`;
         set(
           (state) => ({
-            enhancedQualityIssues: state.enhancedQualityIssues.map((issue) => {
-              if (issue.id !== issueId) return issue;
+            ...updateIssueAcrossState(state, issueId, (issue) => {
               const historyEntry: IssueHistoryEntry = {
-                id: `history_${Date.now()}`,
-                timestamp: new Date().toISOString(),
+                id: historyId,
+                timestamp,
                 action: "forwarded",
                 performedBy: { id: currentUser.id, name: currentUser.name },
                 details: data.method === "email"
@@ -4572,7 +4597,7 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
               return {
                 ...issue,
                 status: "forwarded" as IssueStatus,
-                updatedAt: new Date().toISOString(),
+                updatedAt: timestamp,
                 forwardData: data,
                 history: [...issue.history, historyEntry],
               };
@@ -4588,13 +4613,14 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
       // Mark issue as resolved
       markIssueResolved: (issueId: string, resolution?: string) => {
         const currentUser = SYSTEM_USERS[0]; // Mock current user
+        const timestamp = new Date().toISOString();
+        const historyId = `history_${Date.now()}`;
         set(
-          (state) => ({
-            enhancedQualityIssues: state.enhancedQualityIssues.map((issue) => {
-              if (issue.id !== issueId) return issue;
+          (state) =>
+            updateIssueAcrossState(state, issueId, (issue) => {
               const historyEntry: IssueHistoryEntry = {
-                id: `history_${Date.now()}`,
-                timestamp: new Date().toISOString(),
+                id: historyId,
+                timestamp,
                 action: "resolved",
                 performedBy: { id: currentUser.id, name: currentUser.name },
                 details: resolution,
@@ -4604,13 +4630,12 @@ export const useCaseDetailStore = create<CaseDetailStore>()(
               return {
                 ...issue,
                 status: "resolved" as IssueStatus,
-                updatedAt: new Date().toISOString(),
-                resolvedAt: new Date().toISOString(),
+                updatedAt: timestamp,
+                resolvedAt: timestamp,
                 resolvedBy: { id: currentUser.id, name: currentUser.name },
                 history: [...issue.history, historyEntry],
               };
             }),
-          }),
           false,
           "markIssueResolved"
         );

@@ -1,0 +1,530 @@
+app:
+  # Authentication and security configuration
+  login-url: /login
+  
+  document:
+    processing:
+      # Enable consolidated processing mode (single LLM call instead of 3 separate calls)
+      consolidated: true
+      # Legacy mode setting (deprecated in favor of consolidated)
+      mode: normal
+    pdf:
+      # Enable PDF to image conversion for AI vision processing
+      convert-to-images: true
+      # DPI for image conversion (higher = better quality but larger files)
+      image-dpi: ${PDF_IMAGE_DPI:250}
+      # Maximum number of pages to convert per PDF
+      max-pages: ${PDF_MAX_PAGES:20}
+      # Use traditional text extraction as fallback if image conversion fails
+      text-fallback: true
+      # Export converted images to files for debugging/preview (env: PDF_EXPORT_IMAGES=true)
+      export-images: ${PDF_EXPORT_IMAGES:false}
+      # Directory to export images (env: PDF_EXPORT_DIR=/path/to/dir)
+      export-dir: ${PDF_EXPORT_DIR:./pdf-images-export}
+    office:
+      # Excel date format override (Excel format syntax, not Java SimpleDateFormat)
+      # Examples: "yyyy-mm-dd", "dd/mm/yyyy", "mm/dd/yy"
+      # Leave empty to use Excel's default formatting
+      excel-date-format: ${EXCEL_DATE_FORMAT:dd-mm-yyyy}
+      # Enable date format override (set to false to disable)
+      excel-date-format-enabled: ${EXCEL_DATE_FORMAT_ENABLED:true}
+    quality:
+      check:
+        enabled: true
+      ocr-confidence-threshold: 0.7
+      min-file-size: 1024
+      block-on-poor-quality: false
+    # Text Chunking Configuration (for electronic PDF and Office documents)
+    text-chunking:
+      enabled: ${TEXT_CHUNKING_ENABLED:true}
+      max-text-length: ${TEXT_MAX_LENGTH:5000}  # Trigger chunking if text > 10k chars
+      chunk-size: ${TEXT_CHUNK_SIZE:3000}        # 5k characters per chunk
+      overlap: ${TEXT_CHUNK_OVERLAP:200}         # 200 character overlap
+
+  # Comprehensive validation configuration
+  validation:
+    comprehensive:
+      enabled: true
+      block-on-critical: false
+    parallel-execution: true
+  # Processing optimization settings
+  processing:
+    parallel-nodes: true
+    max-parallel-threads: 4
+
+  # Virtual thread concurrency rate limiting
+  concurrency:
+    rate-limits:
+      # Max concurrent AI API calls (prevent rate limiting)
+      ai-api-calls: ${AI_RATE_LIMIT:5}
+
+  # AI Configuration
+  ai:
+    # AI Gateway Configuration (LiteLLM)
+    # When enabled, all AI calls route through the centralized gateway
+    gateway:
+      # Enable AI Gateway mode (disables local multi-key load balancing)
+      enabled: ${AI_GATEWAY_ENABLED:true}
+      # Gateway base URL (LiteLLM proxy endpoint)
+      base-url: ${AI_GATEWAY_URL}
+      # Gateway API key (LiteLLM virtual key or master key)
+      api-key: ${AI_GATEWAY_API_KEY}
+
+    # AES-256 encryption key for API key storage (required for production)
+    # Note: When AI Gateway is enabled, key encryption is handled by LiteLLM
+    encryption-key: ${AI_ENCRYPTION_KEY:cosx-ai-dev-encryption-key-2026}
+
+    # Multi-key load balancing configuration
+    # Note: Disabled automatically when AI Gateway is enabled (gateway handles load balancing)
+    multi-key:
+      # Enable multi-key load balancing (requires AI_ENCRYPTION_KEY)
+      # Set to false when using AI Gateway
+      enabled: ${AI_MULTI_KEY_ENABLED:true}
+      # Default cooldown in seconds when a key hits 429
+      default-cooldown-seconds: ${AI_MULTI_KEY_COOLDOWN:60}
+
+  # AI API Rate Limiting Configuration
+  # Implements request queuing with triple rate limiting (RPS + RPM + TPM)
+    rate-limit:
+      # Enable/disable rate limiting
+      enabled: ${AI_RATE_LIMIT_ENABLED:true}
+      # Maximum requests per minute (RPM)
+      requests-per-minute: ${AI_RATE_LIMIT_RPM:750}
+      # Maximum requests per second (RPS) - burst control
+      # 0 = auto-calculate from RPM (RPM / 60 * 1.5)
+      # 750 RPM -> ceil(750/60 * 1.5) = 19 RPS, use 15 for safety margin
+      requests-per-second: ${AI_RATE_LIMIT_RPS:15}
+      # Maximum tokens per minute (TPM)
+      tokens-per-minute: ${AI_RATE_LIMIT_TPM:750000}
+      # Maximum wait time for rate limit permit (seconds)
+      # Requests will queue up to this duration before timing out
+      max-wait-seconds: ${AI_RATE_LIMIT_MAX_WAIT:120}
+      # Enable token-based rate limiting
+      token-limit-enabled: ${AI_RATE_LIMIT_TOKEN_ENABLED:true}
+      # Estimated tokens per request (for pre-flight reservation)
+      estimated-tokens-per-request: ${AI_RATE_LIMIT_EST_TOKENS:5000}
+      # Sliding window size (seconds)
+      window-size-seconds: ${AI_RATE_LIMIT_WINDOW:60}
+      # Enable request queuing instead of immediate rejection
+      queueing-enabled: ${AI_RATE_LIMIT_QUEUE_ENABLED:true}
+      # Maximum queue size (0 = unlimited)
+      max-queue-size: ${AI_RATE_LIMIT_MAX_QUEUE:200}
+
+  # Group processing configuration (ConfirmProcessStreamHandler)
+  # Uses ParallelExecutor for rate-limited parallel group processing
+  group-processing:
+    parallelism:
+      # Max concurrent group processing tasks
+      # Each group internally uses TypedOcrProcessingNode with its own AI rate limiting
+      groups: ${GROUP_PROCESSING_PARALLELISM:5}
+    timeout:
+      # Total workflow timeout in seconds (10 minutes)
+      total-workflow-seconds: ${GROUP_PROCESSING_TIMEOUT_TOTAL:600}
+      # Allow partial success on timeout
+      allow-partial-success: ${GROUP_PROCESSING_ALLOW_PARTIAL:true}
+
+  # Pre-classification workflow configuration
+  # Optimized for high-volume uploads (up to 200+ files)
+  preclassify:
+    parallelism:
+      # Max concurrent page extraction tasks (file downloads + image processing)
+      extraction: ${PRECLASSIFY_EXTRACTION_PARALLELISM:8}
+      # Max concurrent LLM classification calls (limited to avoid rate limiting)
+      classification: ${PRECLASSIFY_CLASSIFICATION_PARALLELISM:5}
+      # Max concurrent async persistence operations
+      persistence: ${PRECLASSIFY_PERSISTENCE_PARALLELISM:8}
+    classification:
+      # Pages per LLM batch call (cross-document batching)
+      batch-size: ${PRECLASSIFY_CLASSIFICATION_BATCH_SIZE:15}
+      # Enable async persistence (classification results saved in background)
+      async-persistence: ${PRECLASSIFY_ASYNC_PERSISTENCE:true}
+    # Chunked processing for large file uploads (progressive processing)
+    chunking:
+      # Enable chunked processing (recommended for 50+ files)
+      enabled: ${PRECLASSIFY_CHUNKING_ENABLED:true}
+      # Number of files per chunk (20 = ~10 chunks for 200 files)
+      chunk-size: ${PRECLASSIFY_CHUNK_SIZE:20}
+      # Minimum files to trigger chunked processing
+      min-files-for-chunking: ${PRECLASSIFY_MIN_FILES_FOR_CHUNKING:10}
+      # Max concurrent chunks to process in parallel (grouping uses distributed lock)
+      parallel-chunks: ${PRECLASSIFY_PARALLEL_CHUNKS:3}
+    # Timeout control to prevent infinite waiting
+    timeout:
+      # Total workflow timeout in seconds (10 minutes for 200 files)
+      total-workflow-seconds: ${PRECLASSIFY_TIMEOUT_TOTAL:600}
+      # Single task timeout in seconds
+      single-task-seconds: ${PRECLASSIFY_TIMEOUT_TASK:90}
+      # Allow partial success on timeout (return processed results)
+      allow-partial-success: ${PRECLASSIFY_ALLOW_PARTIAL:true}
+
+  # SSE Stream Timeout Configuration
+  # Each ConversationMessageType can have independent timeout settings
+  stream:
+    timeout:
+      # Default timeout in seconds for all message types (5 minutes)
+      default-seconds: ${STREAM_TIMEOUT_DEFAULT:900}
+      # Per-message-type timeout overrides (in seconds)
+      # Keys must match ConversationMessageType values: general, file_processing,
+      # email_draft, documents_summary, auto_fill, case_creation, pre_classify,
+      # confirm_and_process, field_correction
+      per-type:
+        # Pre-classify needs longer timeout for large file uploads (200+ files)
+        pre_classify: ${STREAM_TIMEOUT_PRE_CLASSIFY:900}
+        # File processing for OCR/document extraction
+        file_processing: ${STREAM_TIMEOUT_FILE_PROCESSING:900}
+        # Confirm and process triggers full document workflow
+        confirm_and_process: ${STREAM_TIMEOUT_CONFIRM_AND_PROCESS:900}
+        # Auto-fill interacts with external portals
+        auto_fill: ${STREAM_TIMEOUT_AUTO_FILL:900}
+
+  # OCR chunk processing configuration (for scanned PDF images)
+  ocr:
+    chunk-processing:
+      enabled: ${OCR_CHUNK_ENABLED:true}
+      page-threshold: ${OCR_CHUNK_THRESHOLD:1}  # Process in chunks for any multi-page document
+      chunk-size: ${OCR_CHUNK_SIZE:1}
+      timeout-seconds: ${OCR_CHUNK_TIMEOUT:300}
+    # Quality assessment retry configuration
+    quality-retry:
+      enabled: ${OCR_QUALITY_RETRY_ENABLED:true}
+      max-attempts: ${OCR_QUALITY_RETRY_MAX_ATTEMPTS:2}
+
+  # Validation and Summary Configuration
+  legal:
+    validation:
+      enabled: true
+      block-on-critical: true
+      save-results: true
+      mode: COMPREHENSIVE  # CRITICAL_ONLY, FAST, COMPREHENSIVE
+
+  # Simplified batch processing configuration
+  batch:
+    context:
+      # Enable shared DocumentContext for batch processing
+      enabled: true
+      # Auto-cleanup batch contexts after completion (minutes)
+      cleanup-delay-minutes: 5
+  
+  # Summary generation configuration
+  summary:
+    enabled: true
+    require-validation-completion: true
+  
+  # Validation monitoring configuration
+  validation-monitor:
+    enabled: true
+    check-interval-seconds: 30
+    auto-trigger-summary: true
+    notification-enabled: true
+
+  # Profile consolidation configuration
+  profile:
+    consolidation:
+      # Strategy for merging profile data: MERGE (default), REPLACE, ADDITIVE
+      strategy: MERGE
+      # Enable OpenAI Structured Outputs for 100% JSON Schema compliance
+      use-structured-outputs: false
+      structured-outputs:
+        # Enable chunked processing for large schemas (splits into sections)
+        chunk-processing: false
+
+  # Document classification configuration
+  classification:
+    # Enable page-level classification for multi-page documents
+    # When enabled, documents exceeding the threshold will be classified per-page
+    # to detect multi-document uploads (e.g., passport + bank statements in one PDF)
+    page-level-enabled: true
+    # Page threshold for triggering page-level classification
+    # Documents with more pages than this will use page-level classification
+    page-level-threshold: 3
+    # Retry configuration for classification failures and empty schema matches
+    retry:
+      # Maximum number of retry attempts (bypasses cache on retries)
+      max-attempts: ${CLASSIFICATION_RETRY_MAX_ATTEMPTS:2}
+      # Delay between retry attempts in milliseconds
+      delay-ms: ${CLASSIFICATION_RETRY_DELAY_MS:1000}
+
+  # Prompt template configuration
+  prompt:
+    templates:
+      profile-consolidation: "Profile Data Consolidation"
+      # Document classification prompts
+      document-type-classifier: "Document Type Classifier"
+      page-level-classifier: "Page Level Classifier"
+
+server:
+  port: ${SERVICE_PORT:8087}
+  shutdown: graceful
+  error:
+    include-message: always
+    include-stacktrace: always
+  # Tomcat configuration for large file uploads
+  tomcat:
+    max-http-form-post-size: 100MB
+    max-http-header-size: 8KB
+
+spring:
+  # Enable virtual threads (JDK 25)
+  threads:
+    virtual:
+      enabled: true
+
+  application:
+    name: be-legal-case
+  
+  cloud:
+    consul:
+      host: ${CONSUL_HOST}
+      port: ${CONSUL_PORT}
+      discovery:
+        service-name: ${spring.application.name}
+        health-check-path: /health
+        health-check-interval: 10s
+        health-check-critical-timeout: 1m
+        instance-id: ${spring.application.name}-${HOSTNAME:${random.value}}
+        hostname: ${CONSUL_DISCOVERY_HOSTNAME}
+  
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  
+  # File Upload Configuration
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+      file-size-threshold: 1MB
+      location: ${java.io.tmpdir}
+      enabled: true
+  
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${SERVICE_SCHEME:http}://${INTERNAL_AUTH_SERVER:localhost}:${SERVICE_PORT:9000}/oauth2/jwks
+  
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?currentSchema=legalcase&defaultTransactionIsolation=2&reWriteBatchedInserts=true
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      maximum-pool-size: 50
+      minimum-idle: 10
+      # Connection timeout in milliseconds (30 seconds)
+      connection-timeout: 30000
+      # Maximum lifetime of a connection (30 minutes)
+      max-lifetime: 1800000
+      # Connection leak detection threshold (milliseconds)
+      # Set to 30s for batch operations like pre-classification grouping
+      # which may legitimately hold connections for extended periods
+      # Set to 0 to disable leak detection entirely
+      leak-detection-threshold: ${HIKARI_LEAK_DETECTION_THRESHOLD:30000}
+      # Connection test query
+      connection-test-query: SELECT 1
+      # Validate connections before use
+      validation-timeout: 3000
+      # Pool name for monitoring
+      pool-name: LegalCaseHikariCP
+      # Force transaction settings for PostgreSQL
+      auto-commit: false
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+      data-source-properties:
+        prepareThreshold: 0
+        preparedStatementCacheQueries: 0
+  
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: none
+    #    show-sql: true
+    open-in-view: false
+    # Idle timeout (5 minutes)
+    idle-timeout: 300000
+    properties:
+      hibernate.default_schema: legalcase
+      # Enable batch processing for PostgreSQL
+      hibernate.jdbc.batch_size: 20
+      hibernate.order_inserts: true
+      hibernate.order_updates: true
+      hibernate.jdbc.batch_versioned_data: true
+      # Force flush mode for @Modifying queries
+      hibernate.query.flush_mode: ALWAYS
+      # Connection provider settings
+      hibernate.connection.provider_disables_autocommit: false
+  
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    schemas: legalcase
+    table: flyway_profile_history
+    validate-on-migrate: false
+  
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL_ENABLED:false}
+      clusters:
+        enabled: ${REDIS_CLUSTER_ENABLED:false}
+        max-redirects: ${REDIS_CLUSTER_MAX_REDIRECTS:3}
+      lettuce:
+        pool:
+          max-active: ${REDIS_POOL_MAX_ACTIVE:8}
+          max-idle: ${REDIS_POOL_MAX_IDLE:8}
+          min-idle: ${REDIS_POOL_MIN_IDLE:0}
+          max-wait: ${REDIS_POOL_MAX_WAIT:1000ms}
+  
+  # AI Configuration - Multi-Provider Support
+  ai:
+    # Standard OpenAI Configuration
+    openai:
+      api-key: ${OPENAI_API_KEY:sk-xxxxxx}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+
+    # Azure OpenAI Configuration
+    # Spring AI auto-configures AzureOpenAiChatModel when these properties are set
+    azure:
+      openai:
+        api-key: ${AZURE_OPENAI_API_KEY:sk-xxxxxx}}
+        endpoint: ${AZURE_OPENAI_ENDPOINT:https://xxxxxx.openai.azure.com/}
+        chat:
+          options:
+            deployment-name: ${AZURE_OPENAI_DEPLOYMENT_NAME:gpt-5.2-chat}
+            reasoning-effort: minimal
+            temperature: 1
+
+    # Structured Outputs Configuration
+    structured-outputs:
+      # Enable OpenAI native Structured Outputs API (response_format parameter)
+      # When true: Uses OpenAI's native response_format with strict schema validation (100% compliance)
+      # When false: Uses prompt injection method (schema injected into prompt text)
+      native-mode: ${AI_STRUCTURED_OUTPUTS_NATIVE:false}
+      # Validate response against schema after receiving (applies to both modes)
+      validate-response: true
+      # Strict mode for native structured outputs (enforces 100% schema compliance)
+      strict: true
+
+      # TOON encoding configuration (only applies to prompt injection mode)
+      toon:
+        # Enable TOON encoding for large schemas to reduce token consumption
+        enabled: true
+        # Schema size threshold in bytes for triggering TOON encoding
+        # 32KB (32768 bytes) ≈ 8000 tokens
+        # TOON compression typically saves 30-40% tokens for large schemas
+        threshold-bytes: 32768
+
+      # Retry configuration for handling malformed JSON responses
+      retry:
+        # Enable retry mechanism for malformed JSON responses and LLM failures
+        enabled: true
+        # Maximum number of retry attempts for failed LLM calls
+        max-attempts: 2
+        # Enable automatic JSON repair for common syntax errors (trailing commas, missing brackets, etc.)
+        auto-repair: true
+
+    # Cache configuration
+    cache:
+      enabled: ${AI_CACHE_ENABLED:true}
+      track-usage: ${AI_CACHE_TRACK_USAGE:true}
+
+    # Execution metadata configuration
+    execution:
+      # Maximum JSON schema size (in characters) to store in execution metadata
+      # Schemas larger than this will only store hash and summary metadata
+      # Default: 100000 (~100KB)
+      max-schema-size: ${AI_EXECUTION_MAX_SCHEMA_SIZE:100000}
+
+    # Logging configuration
+    logging:
+      # Control whether to log full base64 content in HTTP requests/responses
+      # When false (default): Base64 strings are truncated to 50 chars with total length shown
+      # When true: Full base64 content is logged (useful for debugging but creates very large logs)
+      log-base64-content: ${AI_LOG_BASE64_CONTENT:false}
+      # Enable complete HTTP request/response logging for Azure OpenAI
+      # WARNING: This BREAKS streaming responses! Only enable for debugging non-streaming calls.
+      # Default: false (disabled to preserve streaming functionality)
+      complete-request-logging: ${AI_COMPLETE_REQUEST_LOGGING:false}
+
+management:
+  endpoints:
+    web:
+      base-path: ""
+      path-mapping:
+        health: health
+      exposure:
+        include: "health,info,metrics,hikaricp"
+  health:
+    ldap:
+      enabled: false
+    # Enable HikariCP metrics
+    binders:
+      hikaricp:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /api/legalcase/v3/api-docs
+  swagger-ui:
+    csrf:
+      enabled: true
+    enabled: true
+    path: /api/legalcase/swagger-ui.html
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    org.springframework.security: ${LOG_LEVEL_SPRING_SECURITY:INFO}
+    com.cosxai: ${LOG_LEVEL_COSXAI:INFO}
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%level] [%thread] [traceId:%X{traceId}] [%logger{42}:%L]%X{tag} %msg %n"
+
+# ==========================================
+# SSE Activity Stream Configuration
+# ==========================================
+sse:
+  activities:
+    # Heartbeat interval in seconds (keeps connection alive)
+    heartbeat-interval-seconds: ${SSE_ACTIVITIES_HEARTBEAT_INTERVAL:30}
+    # Stream timeout in minutes
+    timeout-minutes: ${SSE_ACTIVITIES_TIMEOUT_MINUTES:60}
+    # Observer-driven timeout for stuck groups (in minutes)
+    # When SSE observer connects, groups processing longer than this are reset
+    group-processing-timeout-minutes: ${SSE_GROUP_PROCESSING_TIMEOUT:10}
+
+# ==========================================
+# Case Processing Timeout Scheduler (Fallback)
+# ==========================================
+# This scheduler acts as a safety net for cases where no SSE observer ever connects.
+# Primary timeout handling is observer-driven (see sse.activities.group-processing-timeout-minutes).
+case:
+  processing:
+    # Timeout threshold for scheduler fallback (15 minutes)
+    # Must be longer than SSE observer timeout to avoid conflicts
+    timeout-minutes: ${CASE_PROCESSING_TIMEOUT:15}
+    # Scan interval for scheduler fallback (30 minutes)
+    # Run infrequently since observer-driven is the primary mechanism
+    timeout-scan-interval-ms: ${CASE_PROCESSING_SCAN_INTERVAL:60000}
+
+# ==========================================
+# Schema Sections Configuration
+# ==========================================
+schema:
+  sections:
+    # Enable Section-based schema resolution (primary strategy)
+    enabled: true
+    
+    # Fallback strategies
+    fallback:
+      # Enable x-docTypes annotation fallback (backward compatible)
+      x-docTypes:
+        enabled: true
+      
+      # Enable complete schema fallback (last resort)
+      full-schema:
+        enabled: true
+

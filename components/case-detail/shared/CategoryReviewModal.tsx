@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import { motion, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import {
   X,
   Check,
@@ -38,22 +39,62 @@ const ItemTypes = {
   PAGE: "page",
 };
 
+const NEW_DOCUMENT_TARGET_ID = "__new_logical_document__";
+
+type PageDragItem = {
+  id: string;
+  pageIndex: number;
+  groupId: string;
+  selectedIds?: string[];
+};
+
+type SelectionModifiers = {
+  shiftKey: boolean;
+  metaKey: boolean;
+  ctrlKey: boolean;
+};
+
+type MarqueeState = {
+  surface: "preview" | "grid";
+  startX: number;
+  startY: number;
+  currentX: number;
+  currentY: number;
+  mode: "replace" | "add";
+};
+
 // ============================================================================
 // SIDEBAR THUMBNAIL (draggable)
 // ============================================================================
 const SidebarThumbnail = ({
   page,
   pageIndex,
+  selectionIndex,
   groupId,
   isActive,
+  isSelected,
   onClick,
+  onSelect,
+  selectedPageIds,
+  selectedFileIdsInOrder,
+  registerThumbnail,
   previewVariant = "default",
 }: {
   page: DocumentFile;
   pageIndex: number;
+  selectionIndex: number;
   groupId: string;
   isActive: boolean;
+  isSelected: boolean;
   onClick: () => void;
+  onSelect: (
+    pageId: string,
+    pageIndex: number,
+    modifiers: SelectionModifiers,
+  ) => void;
+  selectedPageIds: Set<string>;
+  selectedFileIdsInOrder: string[];
+  registerThumbnail: (pageId: string, node: HTMLDivElement | null) => void;
   previewVariant?: "default" | "email";
 }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -64,22 +105,39 @@ const SidebarThumbnail = ({
     (state) => state.clearFileNewStatus,
   );
 
+  useEffect(() => {
+    registerThumbnail(page.id, ref.current);
+    return () => registerThumbnail(page.id, null);
+  }, [page.id, registerThumbnail]);
+
   // Clear new status when clicked
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent) => {
     if (page.isNew) {
       clearFileNewStatus(page.id);
     }
+    onSelect(page.id, selectionIndex, {
+      shiftKey: e.shiftKey,
+      metaKey: e.metaKey,
+      ctrlKey: e.ctrlKey,
+    });
     onClick();
   };
 
   const [{ isDragging }, drag] = useDrag({
     type: ItemTypes.PAGE,
-    item: () => ({ id: page.id, pageIndex, groupId }),
+    item: (): PageDragItem => ({
+      id: page.id,
+      pageIndex,
+      groupId,
+      selectedIds: selectedPageIds.has(page.id)
+        ? selectedFileIdsInOrder
+        : [page.id],
+    }),
     collect: (monitor) => ({ isDragging: monitor.isDragging() }),
   });
 
   const [{ isOver }, drop] = useDrop<
-    { id: string; pageIndex: number; groupId: string },
+    PageDragItem,
     void,
     { isOver: boolean }
   >(
@@ -131,6 +189,7 @@ const SidebarThumbnail = ({
   return (
     <div
       ref={ref}
+      data-selectable-thumbnail
       onClick={handleClick}
       className={cn(
         "group relative cursor-pointer select-none",
@@ -146,14 +205,16 @@ const SidebarThumbnail = ({
 
       <div
         className={cn(
-          "w-full aspect-[1/1.414] rounded border overflow-hidden shadow-sm transition-all bg-white",
-          isOver && "border-[#0E4268] ring-2 ring-[#0E4268]/20",
-          isActive && "border-[#0E4268] ring-2 ring-[#0E4268]/20",
-          !isOver &&
-            !isActive &&
-            "border-stone-200 hover:border-stone-300 hover:shadow-md",
-        )}
-      >
+        "w-full aspect-[1/1.414] rounded border overflow-hidden shadow-sm transition-all bg-white",
+        isOver && "border-[#0E4268] ring-2 ring-[#0E4268]/20",
+        isActive && "border-[#0E4268] ring-2 ring-[#0E4268]/20",
+        isSelected && !isActive && "border-[#0E4268] ring-2 ring-[#0E4268]/30",
+        !isOver &&
+          !isActive &&
+          !isSelected &&
+          "border-stone-200 hover:border-stone-300 hover:shadow-md",
+      )}
+    >
         <div className="h-full flex flex-col">
           <div className="flex-1 p-2">
             <DocumentPreviewContent size="sm" variant={previewVariant} />
@@ -176,18 +237,28 @@ const SidebarThumbnail = ({
 const GridThumbnail = ({
   page,
   pageIndex,
+  selectionIndex,
   groupId,
   isSelected,
-  onToggleSelect,
+  onSelect,
   selectedPageIds,
+  selectedFileIdsInOrder,
+  registerThumbnail,
   previewVariant = "default",
 }: {
   page: DocumentFile;
   pageIndex: number;
+  selectionIndex: number;
   groupId: string;
   isSelected: boolean;
-  onToggleSelect: (pageId: string, shiftKey: boolean) => void;
+  onSelect: (
+    pageId: string,
+    pageIndex: number,
+    modifiers: SelectionModifiers,
+  ) => void;
   selectedPageIds: Set<string>;
+  selectedFileIdsInOrder: string[];
+  registerThumbnail: (pageId: string, node: HTMLDivElement | null) => void;
   previewVariant?: "default" | "email";
 }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -198,29 +269,37 @@ const GridThumbnail = ({
     (state) => state.clearFileNewStatus,
   );
 
+  useEffect(() => {
+    registerThumbnail(page.id, ref.current);
+    return () => registerThumbnail(page.id, null);
+  }, [page.id, registerThumbnail]);
+
   // Clear new status when selected
-  const handleToggleSelect = (pageId: string, shiftKey: boolean) => {
+  const handleSelect = (
+    pageId: string,
+    modifiers: SelectionModifiers,
+  ) => {
     if (page.isNew) {
       clearFileNewStatus(page.id);
     }
-    onToggleSelect(pageId, shiftKey);
+    onSelect(pageId, selectionIndex, modifiers);
   };
 
   const [{ isDragging }, drag] = useDrag({
     type: ItemTypes.PAGE,
-    item: () => ({
+    item: (): PageDragItem => ({
       id: page.id,
       pageIndex,
       groupId,
       selectedIds: selectedPageIds.has(page.id)
-        ? Array.from(selectedPageIds)
-        : undefined,
+        ? selectedFileIdsInOrder
+        : [page.id],
     }),
     collect: (monitor) => ({ isDragging: monitor.isDragging() }),
   });
 
   const [{ isOver }, drop] = useDrop<
-    { id: string; pageIndex: number; groupId: string; selectedIds?: string[] },
+    PageDragItem,
     void,
     { isOver: boolean }
   >(
@@ -271,12 +350,26 @@ const GridThumbnail = ({
 
   const handleSelectClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    handleToggleSelect(page.id, e.shiftKey);
+    handleSelect(page.id, {
+      shiftKey: e.shiftKey,
+      metaKey: e.metaKey,
+      ctrlKey: e.ctrlKey,
+    });
+  };
+
+  const handleThumbnailClick = (e: React.MouseEvent) => {
+    handleSelect(page.id, {
+      shiftKey: e.shiftKey,
+      metaKey: e.metaKey,
+      ctrlKey: e.ctrlKey,
+    });
   };
 
   return (
     <div
       ref={ref}
+      data-selectable-thumbnail
+      onClick={handleThumbnailClick}
       className={cn(
         "group relative cursor-grab active:cursor-grabbing select-none",
         isDragging && "opacity-50",
@@ -328,13 +421,15 @@ const GridThumbnail = ({
 };
 
 // ============================================================================
-// GRID SIDEBAR DROP TARGET (for drag-to-move in grid view)
+// LOGICAL DOCUMENT DROP TARGETS
 // ============================================================================
-const GridSidebarDropTarget = ({
+const LogicalDocumentDropTarget = ({
   group,
+  isCreateNew = false,
   onDrop,
 }: {
-  group: DocumentGroup;
+  group?: DocumentGroup;
+  isCreateNew?: boolean;
   onDrop: (
     targetGroupId: string,
     targetGroupTitle: string,
@@ -345,27 +440,34 @@ const GridSidebarDropTarget = ({
   const ref = useRef<HTMLDivElement>(null);
 
   const [{ isOver }, drop] = useDrop<
-    { id: string; pageIndex: number; groupId: string; selectedIds?: string[] },
+    PageDragItem,
     void,
     { isOver: boolean }
   >(
     () => ({
       accept: ItemTypes.PAGE,
       drop: (item) => {
-        onDrop(group.id, group.title, item.id, item.selectedIds);
+        onDrop(
+          isCreateNew ? NEW_DOCUMENT_TARGET_ID : group!.id,
+          isCreateNew ? "New logical document" : group!.title,
+          item.id,
+          item.selectedIds,
+        );
       },
       collect: (monitor) => ({ isOver: monitor.isOver({ shallow: true }) }),
     }),
-    [group.id, group.title, onDrop],
+    [group, isCreateNew, onDrop],
   );
 
   drop(ref);
 
-  const activeFiles = group.files.filter((f) => !f.isRemoved);
-  const displayType = group.tag
-    .split("-")
-    .map((word) => word.toUpperCase())
-    .join(" ");
+  const activeFiles = group?.files.filter((f) => !f.isRemoved) ?? [];
+  const displayType = group
+    ? group.tag
+        .split("-")
+        .map((word) => word.toUpperCase())
+        .join(" ")
+    : "NEW";
 
   return (
     <div
@@ -374,18 +476,101 @@ const GridSidebarDropTarget = ({
         "px-2.5 py-2 rounded-lg border transition-all cursor-default",
         isOver
           ? "border-[#0E4268] ring-2 ring-[#0E4268]/20 bg-[#0E4268]/5"
-          : "border-stone-200 bg-stone-50 hover:border-stone-300",
+          : isCreateNew
+            ? "border-dashed border-[#0E4268]/30 bg-[#0E4268]/5 hover:border-[#0E4268]/50"
+            : "border-stone-200 bg-stone-50 hover:border-stone-300",
       )}
     >
-      <p className="text-xs font-medium text-stone-700 truncate leading-tight">
-        {group.title}
-      </p>
-      <p className="text-[10px] text-stone-400 mt-0.5">
-        <span className="uppercase tracking-wide">{displayType}</span>
-        <span className="mx-1">&middot;</span>
-        <span>{activeFiles.length}p</span>
-      </p>
+      <div className="flex items-start gap-2">
+        <div
+          className={cn(
+            "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border",
+            isCreateNew
+              ? "border-[#0E4268]/30 bg-white text-[#0E4268]"
+              : "border-stone-200 bg-white text-stone-400",
+          )}
+        >
+          {isCreateNew ? <FilePlus size={12} /> : <FileStack size={12} />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-stone-700 truncate leading-tight">
+            {isCreateNew ? "Create new logical document" : group!.title}
+          </p>
+          <p className="text-[10px] text-stone-400 mt-0.5">
+            <span className="uppercase tracking-wide">{displayType}</span>
+            {!isCreateNew && (
+              <>
+                <span className="mx-1">&middot;</span>
+                <span>{activeFiles.length}p</span>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
     </div>
+  );
+};
+
+const LogicalDocumentDropRail = ({
+  groups,
+  onDrop,
+  compact = false,
+}: {
+  groups: DocumentGroup[];
+  onDrop: (
+    targetGroupId: string,
+    targetGroupTitle: string,
+    draggedFileId: string,
+    selectedIds: string[] | undefined,
+  ) => void;
+  compact?: boolean;
+}) => {
+  return (
+    <div className={cn(
+      "shrink-0 border-l border-stone-200 bg-white overflow-y-auto",
+      compact ? "w-52" : "w-56",
+    )}>
+      <div className="p-3 space-y-2">
+        <p className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider">
+          Move to
+        </p>
+        <LogicalDocumentDropTarget isCreateNew onDrop={onDrop} />
+        {groups.length > 0 && (
+          <div className="pt-1 space-y-2">
+            {groups.map((g) => (
+              <LogicalDocumentDropTarget
+                key={g.id}
+                group={g}
+                onDrop={onDrop}
+              />
+            ))}
+          </div>
+        )}
+        {groups.length === 0 && (
+          <p className="px-1 text-[10px] leading-snug text-stone-400">
+            No other documents yet.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const MarqueeOverlay = ({ marquee }: { marquee: MarqueeState | null }) => {
+  if (!marquee) return null;
+
+  const left = Math.min(marquee.startX, marquee.currentX);
+  const top = Math.min(marquee.startY, marquee.currentY);
+  const width = Math.abs(marquee.currentX - marquee.startX);
+  const height = Math.abs(marquee.currentY - marquee.startY);
+
+  if (width < 4 && height < 4) return null;
+
+  return (
+    <div
+      className="pointer-events-none absolute z-20 rounded border border-[#0E4268] bg-[#0E4268]/10"
+      style={{ left, top, width, height }}
+    />
   );
 };
 
@@ -414,11 +599,11 @@ export function CategoryReviewModal({
   const [lastSelectedIndex, setLastSelectedIndex] = useState<number | null>(
     null,
   );
-  const [pendingMoveTarget, setPendingMoveTarget] = useState<{
-    targetGroupId: string;
-    targetGroupTitle: string;
-    fileIds: string[];
-  } | null>(null);
+  const [marquee, setMarquee] = useState<MarqueeState | null>(null);
+  const thumbnailRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const previewMarqueeRef = useRef<HTMLDivElement | null>(null);
+  const gridMarqueeRef = useRef<HTMLDivElement | null>(null);
+  const marqueeBaseSelectionRef = useRef<Set<string>>(new Set());
 
   const confirmGroupReview = useCaseDetailStore(
     (state) => state.confirmGroupReview,
@@ -428,6 +613,13 @@ export function CategoryReviewModal({
     (state) => state.clearGroupChangesFlag,
   );
   const moveFileToGroup = useCaseDetailStore((state) => state.moveFileToGroup);
+  const moveFileBetweenContainers = useCaseDetailStore(
+    (state) => state.moveFileBetweenContainers,
+  );
+  const removeFileFromContainer = useCaseDetailStore(
+    (state) => state.removeFileFromContainer,
+  );
+  const addDocumentGroup = useCaseDetailStore((state) => state.addDocumentGroup);
   const duplicateFileToGroup = useCaseDetailStore((state) => state.duplicateFileToGroup);
   const markFileForDeletion = useCaseDetailStore(
     (state) => state.markFileForDeletion,
@@ -451,6 +643,23 @@ export function CategoryReviewModal({
   const isPending = group.status === "pending" && activeFiles.length > 0;
   const currentPage = activeFiles[currentPageIndex];
   const hasSelection = selectedPageIds.size > 0;
+
+  useEffect(() => {
+    setCurrentPageIndex((prev) => Math.min(prev, Math.max(activeFiles.length - 1, 0)));
+  }, [activeFiles.length]);
+  const activeIndexById = useMemo(() => {
+    const indexById = new Map<string, number>();
+    activeFiles.forEach((file, index) => indexById.set(file.id, index));
+    return indexById;
+  }, [activeFiles]);
+  const selectedFileIdsInOrder = useMemo(
+    () => activeFiles.filter((file) => selectedPageIds.has(file.id)).map((file) => file.id),
+    [activeFiles, selectedPageIds],
+  );
+
+  const registerThumbnail = useCallback((pageId: string, node: HTMLDivElement | null) => {
+    thumbnailRefs.current[pageId] = node;
+  }, []);
 
   // Other groups for move-to (excluding current and unclassified for "Move to")
   const otherGroups = allGroups.filter(
@@ -491,33 +700,38 @@ export function CategoryReviewModal({
   };
 
   // Selection handlers
-  const handleToggleSelect = (pageId: string, shiftKey: boolean) => {
-    const currentIndex = activeFiles.findIndex((f) => f.id === pageId);
-
+  const handleSelectPage = useCallback((
+    pageId: string,
+    pageIndex: number,
+    modifiers: SelectionModifiers,
+  ) => {
     setSelectedPageIds((prev) => {
-      const newSet = new Set(prev);
+      const isRangeSelect = modifiers.shiftKey && lastSelectedIndex !== null;
+      const isToggleSelect = modifiers.metaKey || modifiers.ctrlKey;
+      const newSet = new Set(isToggleSelect || isRangeSelect ? prev : []);
 
-      if (shiftKey && lastSelectedIndex !== null) {
-        // Shift-click: select range
-        const start = Math.min(lastSelectedIndex, currentIndex);
-        const end = Math.max(lastSelectedIndex, currentIndex);
+      if (isRangeSelect) {
+        const start = Math.min(lastSelectedIndex, pageIndex);
+        const end = Math.max(lastSelectedIndex, pageIndex);
         for (let i = start; i <= end; i++) {
-          newSet.add(activeFiles[i].id);
+          const file = activeFiles[i];
+          if (file) newSet.add(file.id);
         }
-      } else {
-        // Normal click: toggle single
+      } else if (isToggleSelect) {
         if (newSet.has(pageId)) {
           newSet.delete(pageId);
         } else {
           newSet.add(pageId);
         }
+      } else {
+        newSet.add(pageId);
       }
 
       return newSet;
     });
 
-    setLastSelectedIndex(currentIndex);
-  };
+    setLastSelectedIndex(pageIndex);
+  }, [activeFiles, lastSelectedIndex]);
 
   const handleSelectAll = () => {
     if (selectedPageIds.size === activeFiles.length) {
@@ -532,25 +746,148 @@ export function CategoryReviewModal({
     setLastSelectedIndex(null);
   };
 
+  const updateMarqueeSelection = useCallback((
+    surface: "preview" | "grid",
+    nextMarquee: MarqueeState,
+  ) => {
+    const container = surface === "preview" ? previewMarqueeRef.current : gridMarqueeRef.current;
+    if (!container) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const startClientX = containerRect.left + nextMarquee.startX - container.scrollLeft;
+    const startClientY = containerRect.top + nextMarquee.startY - container.scrollTop;
+    const currentClientX = containerRect.left + nextMarquee.currentX - container.scrollLeft;
+    const currentClientY = containerRect.top + nextMarquee.currentY - container.scrollTop;
+    const selectionRect = {
+      left: Math.min(startClientX, currentClientX),
+      right: Math.max(startClientX, currentClientX),
+      top: Math.min(startClientY, currentClientY),
+      bottom: Math.max(startClientY, currentClientY),
+    };
+
+    const lassoedIds = activeFiles
+      .filter((file) => {
+        const node = thumbnailRefs.current[file.id];
+        if (!node) return false;
+        const rect = node.getBoundingClientRect();
+        return (
+          rect.left < selectionRect.right &&
+          rect.right > selectionRect.left &&
+          rect.top < selectionRect.bottom &&
+          rect.bottom > selectionRect.top
+        );
+      })
+      .map((file) => file.id);
+
+    setSelectedPageIds(() => {
+      const nextSelection =
+        nextMarquee.mode === "add"
+          ? new Set(marqueeBaseSelectionRef.current)
+          : new Set<string>();
+      lassoedIds.forEach((id) => nextSelection.add(id));
+      return nextSelection;
+    });
+  }, [activeFiles]);
+
+  const handleMarqueePointerDown = useCallback((
+    surface: "preview" | "grid",
+    e: React.PointerEvent<HTMLDivElement>,
+  ) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (
+      target.closest("[data-selectable-thumbnail]") ||
+      target.closest("button") ||
+      target.closest("[role='menuitem']")
+    ) {
+      return;
+    }
+
+    const container = e.currentTarget;
+    const rect = container.getBoundingClientRect();
+    const nextMarquee: MarqueeState = {
+      surface,
+      startX: e.clientX - rect.left + container.scrollLeft,
+      startY: e.clientY - rect.top + container.scrollTop,
+      currentX: e.clientX - rect.left + container.scrollLeft,
+      currentY: e.clientY - rect.top + container.scrollTop,
+      mode: e.metaKey || e.ctrlKey || e.shiftKey ? "add" : "replace",
+    };
+
+    marqueeBaseSelectionRef.current = new Set(selectedPageIds);
+    setMarquee(nextMarquee);
+    container.setPointerCapture(e.pointerId);
+  }, [selectedPageIds]);
+
+  const handleMarqueePointerMove = useCallback((
+    surface: "preview" | "grid",
+    e: React.PointerEvent<HTMLDivElement>,
+  ) => {
+    if (!marquee || marquee.surface !== surface) return;
+    const container = e.currentTarget;
+    const rect = container.getBoundingClientRect();
+    const nextMarquee = {
+      ...marquee,
+      currentX: e.clientX - rect.left + container.scrollLeft,
+      currentY: e.clientY - rect.top + container.scrollTop,
+    };
+    setMarquee(nextMarquee);
+    updateMarqueeSelection(surface, nextMarquee);
+  }, [marquee, updateMarqueeSelection]);
+
+  const handleMarqueePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (marquee) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setMarquee(null);
+  }, [marquee]);
+
+  const getNewLogicalDocumentTitle = useCallback(() => {
+    const baseTitle = "New logical document";
+    const existingTitles = new Set(
+      allGroups.map((candidate) => candidate.title.trim().toLowerCase()),
+    );
+    if (!existingTitles.has(baseTitle.toLowerCase())) return baseTitle;
+
+    let suffix = 2;
+    while (existingTitles.has(`${baseTitle} ${suffix}`.toLowerCase())) {
+      suffix += 1;
+    }
+    return `${baseTitle} ${suffix}`;
+  }, [allGroups]);
+
+  const moveFilesFromCurrentGroup = useCallback((
+    fileIds: string[],
+    targetGroupId: string,
+  ) => {
+    fileIds.forEach((fileId) => {
+      if (targetGroupId === "unclassified") {
+        if (group.id !== "unclassified") {
+          removeFileFromContainer(fileId, group.id);
+        }
+      } else if (group.id === "unclassified") {
+        moveFileToGroup(fileId, targetGroupId);
+      } else {
+        moveFileBetweenContainers(fileId, group.id, targetGroupId);
+      }
+    });
+  }, [group.id, moveFileBetweenContainers, moveFileToGroup, removeFileFromContainer]);
+
   // Batch operations
   const handleMoveSelected = (targetGroupId: string) => {
-    selectedPageIds.forEach((fileId) => {
-      moveFileToGroup(fileId, targetGroupId);
-    });
+    moveFilesFromCurrentGroup(selectedFileIdsInOrder, targetGroupId);
     handleClearSelection();
   };
 
   const handleDuplicateSelected = (targetGroupId: string) => {
-    selectedPageIds.forEach((fileId) => {
+    selectedFileIdsInOrder.forEach((fileId) => {
       duplicateFileToGroup(fileId, targetGroupId);
     });
     handleClearSelection();
   };
 
   const handleUnclassifySelected = () => {
-    selectedPageIds.forEach((fileId) => {
-      moveFileToGroup(fileId, "unclassified");
-    });
+    moveFilesFromCurrentGroup(selectedFileIdsInOrder, "unclassified");
     handleClearSelection();
   };
 
@@ -559,15 +896,15 @@ export function CategoryReviewModal({
   };
 
   const confirmDelete = () => {
-    selectedPageIds.forEach((fileId) => {
+    selectedFileIdsInOrder.forEach((fileId) => {
       markFileForDeletion(fileId, group.id);
     });
     handleClearSelection();
     setShowDeleteConfirm(false);
   };
 
-  // Sidebar drop handler
-  const handleSidebarDrop = (
+  // Drop handler for the right-hand document rail
+  const handleDocumentRailDrop = (
     targetGroupId: string,
     targetGroupTitle: string,
     draggedFileId: string,
@@ -575,16 +912,22 @@ export function CategoryReviewModal({
   ) => {
     const fileIds =
       selectedIds && selectedIds.length > 0 ? selectedIds : [draggedFileId];
-    setPendingMoveTarget({ targetGroupId, targetGroupTitle, fileIds });
-  };
 
-  const confirmMove = () => {
-    if (!pendingMoveTarget) return;
-    pendingMoveTarget.fileIds.forEach((fileId) => {
-      moveFileToGroup(fileId, pendingMoveTarget.targetGroupId);
-    });
+    if (targetGroupId === NEW_DOCUMENT_TARGET_ID) {
+      const newGroupTitle = getNewLogicalDocumentTitle();
+      const newGroupId = addDocumentGroup(newGroupTitle);
+      moveFilesFromCurrentGroup(fileIds, newGroupId);
+      toast.success("Logical document created", {
+        description: `${fileIds.length} page${fileIds.length > 1 ? "s" : ""} moved to "${newGroupTitle}".`,
+      });
+    } else {
+      moveFilesFromCurrentGroup(fileIds, targetGroupId);
+      toast.success("Pages moved", {
+        description: `${fileIds.length} page${fileIds.length > 1 ? "s" : ""} moved to "${targetGroupTitle}".`,
+      });
+    }
+
     handleClearSelection();
-    setPendingMoveTarget(null);
   };
 
   // Close on escape
@@ -592,13 +935,17 @@ export function CategoryReviewModal({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (viewMode === "preview") {
-        if (e.key === "ArrowLeft") handlePrevPage();
-        if (e.key === "ArrowRight") handleNextPage();
+        if (e.key === "ArrowLeft") {
+          setCurrentPageIndex((prev) => Math.max(0, prev - 1));
+        }
+        if (e.key === "ArrowRight") {
+          setCurrentPageIndex((prev) => Math.min(activeFiles.length - 1, prev + 1));
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, viewMode, currentPageIndex]);
+  }, [activeFiles.length, onClose, viewMode]);
 
   const isEmailGroup = group.tag === "email";
 
@@ -740,18 +1087,35 @@ export function CategoryReviewModal({
         {viewMode === "preview" ? (
           <div className="flex-1 flex overflow-hidden">
             {/* Left Sidebar - Thumbnails - shows all pages including removed ones */}
-            <div className="w-32 shrink-0 border-r border-stone-200 bg-stone-50 overflow-y-auto">
+            <div
+              ref={previewMarqueeRef}
+              onPointerDown={(e) => handleMarqueePointerDown("preview", e)}
+              onPointerMove={(e) => handleMarqueePointerMove("preview", e)}
+              onPointerUp={handleMarqueePointerUp}
+              onPointerCancel={handleMarqueePointerUp}
+              className="relative w-32 shrink-0 border-r border-stone-200 bg-stone-50 overflow-y-auto"
+            >
+              <MarqueeOverlay marquee={marquee?.surface === "preview" ? marquee : null} />
               <div className="p-2 space-y-2">
                 {group.files.map((page, idx) => (
                   <SidebarThumbnail
                     key={page.id}
                     page={page}
                     pageIndex={idx}
+                    selectionIndex={activeIndexById.get(page.id) ?? idx}
                     groupId={group.id}
-                    isActive={!page.isRemoved && idx === currentPageIndex}
+                    isActive={!page.isRemoved && activeIndexById.get(page.id) === currentPageIndex}
+                    isSelected={selectedPageIds.has(page.id)}
                     onClick={() => {
-                      if (!page.isRemoved) setCurrentPageIndex(idx);
+                      const activeIndex = activeIndexById.get(page.id);
+                      if (!page.isRemoved && activeIndex !== undefined) {
+                        setCurrentPageIndex(activeIndex);
+                      }
                     }}
+                    onSelect={handleSelectPage}
+                    selectedPageIds={selectedPageIds}
+                    selectedFileIdsInOrder={selectedFileIdsInOrder}
+                    registerThumbnail={registerThumbnail}
                     previewVariant={getPageVariant(page)}
                   />
                 ))}
@@ -812,7 +1176,11 @@ export function CategoryReviewModal({
                                 <DropdownMenuItem
                                   key={g.id}
                                   onClick={() => {
-                                    moveFileToGroup(currentPage.id, g.id);
+                                    moveFilesFromCurrentGroup([currentPage.id], g.id);
+                                    handleClearSelection();
+                                    toast.success("Page moved", {
+                                      description: `Moved to "${g.title}".`,
+                                    });
                                     // Adjust page index if needed
                                     if (currentPageIndex >= activeFiles.length - 1 && currentPageIndex > 0) {
                                       setCurrentPageIndex(currentPageIndex - 1);
@@ -859,6 +1227,10 @@ export function CategoryReviewModal({
                 </div>
               )}
             </div>
+            <LogicalDocumentDropRail
+              groups={otherGroups}
+              onDrop={handleDocumentRailDrop}
+            />
           </div>
         ) : (
           /* Grid Mode */
@@ -902,43 +1274,39 @@ export function CategoryReviewModal({
             {/* Grid content + sidebar */}
             <div className="flex-1 flex overflow-hidden">
               {/* Grid content - shows all pages including removed ones with visual marker */}
-              <div className="flex-1 overflow-auto p-6 bg-stone-50">
+              <div
+                ref={gridMarqueeRef}
+                onPointerDown={(e) => handleMarqueePointerDown("grid", e)}
+                onPointerMove={(e) => handleMarqueePointerMove("grid", e)}
+                onPointerUp={handleMarqueePointerUp}
+                onPointerCancel={handleMarqueePointerUp}
+                className="relative flex-1 overflow-auto p-6 bg-stone-50"
+              >
+                <MarqueeOverlay marquee={marquee?.surface === "grid" ? marquee : null} />
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                   {group.files.map((page, idx) => (
                     <GridThumbnail
                       key={page.id}
                       page={page}
                       pageIndex={idx}
+                      selectionIndex={activeIndexById.get(page.id) ?? idx}
                       groupId={group.id}
                       isSelected={selectedPageIds.has(page.id)}
-                      onToggleSelect={handleToggleSelect}
+                      onSelect={handleSelectPage}
                       selectedPageIds={selectedPageIds}
+                      selectedFileIdsInOrder={selectedFileIdsInOrder}
+                      registerThumbnail={registerThumbnail}
                       previewVariant={getPageVariant(page)}
                     />
                   ))}
                 </div>
               </div>
 
-              {/* Right sidebar - drop targets for other groups (only when pages selected) */}
-              {hasSelection && otherGroups.length > 0 && (
-                <div className="w-48 shrink-0 border-l border-stone-200 bg-white overflow-y-auto">
-                  <div className="p-3 space-y-2">
-                    <p className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider">
-                      Move to
-                    </p>
-                    <p className="text-[10px] text-stone-400 mb-2">
-                      Drag pages here
-                    </p>
-                    {otherGroups.map((g) => (
-                      <GridSidebarDropTarget
-                        key={g.id}
-                        group={g}
-                        onDrop={handleSidebarDrop}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
+              <LogicalDocumentDropRail
+                groups={otherGroups}
+                onDrop={handleDocumentRailDrop}
+                compact
+              />
             </div>
 
             {/* Grid Footer - shows selection actions OR confirm button */}
@@ -1094,52 +1462,6 @@ export function CategoryReviewModal({
                     className="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors"
                   >
                     Delete
-                  </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Move Confirmation Dialog */}
-        <AnimatePresence>
-          {pendingMoveTarget && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="absolute inset-0 z-10 flex items-center justify-center bg-black/40"
-              onClick={() => setPendingMoveTarget(null)}
-            >
-              <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="bg-white rounded-xl shadow-xl p-6 max-w-sm w-full mx-4"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <h3 className="text-lg font-semibold text-stone-800 mb-2">
-                  Move {pendingMoveTarget.fileIds.length} page
-                  {pendingMoveTarget.fileIds.length > 1 ? "s" : ""} to &ldquo;
-                  {pendingMoveTarget.targetGroupTitle}&rdquo;?
-                </h3>
-                <p className="text-sm text-stone-500 mb-6">
-                  The selected page{pendingMoveTarget.fileIds.length > 1 ? "s" : ""} will be moved to the target document.
-                </p>
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    onClick={() => setPendingMoveTarget(null)}
-                    className="px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 rounded-lg transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={confirmMove}
-                    className="px-4 py-2 text-sm font-medium text-white bg-[#0E4268] hover:bg-[#0E4268]/90 rounded-lg transition-colors"
-                  >
-                    Move
                   </button>
                 </div>
               </motion.div>

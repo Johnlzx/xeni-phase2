@@ -1,0 +1,54 @@
+### GET cases by pagination
+GET http://localhost:7878/cases
+
+### GET request to a specific case by ID
+GET http://localhost:7878/cases/44c6cd75-b7c4-4e27-b643-ab14c15ee3a0
+
+### Single file upload with description
+POST http://localhost:7878/cases/44c6cd75-b7c4-4e27-b643-ab14c15ee3a0/documents/single
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="test-document.pdf"
+Content-Type: application/pdf
+
+< /path/to/test-document.pdf
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="description"
+
+This is a test document for verification purposes
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### Single file upload without description
+POST http://localhost:7878/cases/44c6cd75-b7c4-4e27-b643-ab14c15ee3a0/documents/single
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="test-document-2.pdf"
+Content-Type: application/pdf
+
+< /path/to/test-document-2.pdf
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### Batch update document descriptions
+PUT http://localhost:7878/cases/44c6cd75-b7c4-4e27-b643-ab14c15ee3a0/documents/descriptions
+Content-Type: application/json
+
+{
+    "documents": {
+        "document-id-1": "Updated description for passport document",
+        "document-id-2": "Updated description for financial statement",
+        "document-id-3": ""
+    },
+    "updateReason": "Bulk description update for better organization",
+    "updatedBy": "admin@example.com"
+}
+
+### Get all documents (should include descriptions)
+GET http://localhost:7878/cases/44c6cd75-b7c4-4e27-b643-ab14c15ee3a0/documents/all
+
+### Get active documents (should include descriptions)
+GET http://localhost:7878/cases/44c6cd75-b7c4-4e27-b643-ab14c15ee3a0/documents
+
+### Get document status (should include description)
+GET http://localhost:7878/cases/44c6cd75-b7c4-4e27-b643-ab14c15ee3a0/documents/document-id-1/status

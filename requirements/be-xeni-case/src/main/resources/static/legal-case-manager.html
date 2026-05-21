@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal Case Document Manager</title>
+
+    <!-- Core CSS -->
+    <link rel="stylesheet" href="css/base/reset.css">
+    <link rel="stylesheet" href="css/base/variables.css">
+    <link rel="stylesheet" href="css/components/buttons.css">
+    <link rel="stylesheet" href="css/components/cards.css">
+    <link rel="stylesheet" href="css/components/forms.css">
+    <link rel="stylesheet" href="css/layouts/grid.css">
+    <link rel="stylesheet" href="css/layouts/header.css">
+    <link rel="stylesheet" href="css/modules/file-upload.css">
+
+    <style>
+        .legal-case-manager {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            color: white;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .page-subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .left-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .case-info-card,
+        .progress-card,
+        .event-log-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #374151;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* File Upload Section */
+        .upload-section {
+            padding: 2rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .upload-dropzone {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 3rem 2rem;
+            text-align: center;
+            background: #f9fafb;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-dropzone:hover,
+        .upload-dropzone.dragover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        /* File List */
+        .file-list {
+            margin-top: 1.5rem;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            background: white;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+        }
+
+        .file-icon {
+            font-size: 1.5rem;
+        }
+
+        .file-details {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.25rem;
+        }
+
+        .file-meta {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .file-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .file-status.pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .file-status.uploading {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .file-status.completed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .file-status.failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .file-progress {
+            width: 100%;
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .file-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+
+        /* Description Section */
+        .description-section {
+            padding: 2rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .description-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .description-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* Actions Section */
+        .actions-section {
+            padding: 2rem;
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+
+        /* Progress Display */
+        .progress-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .progress-item:last-child {
+            border-bottom: none;
+        }
+
+        .progress-label {
+            font-size: 0.875rem;
+            color: #374151;
+        }
+
+        .progress-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+
+        .status-icon.pending {
+            background: #fbbf24;
+        }
+
+        .status-icon.processing {
+            background: #3b82f6;
+            animation: pulse 2s infinite;
+        }
+
+        .status-icon.completed {
+            background: #10b981;
+        }
+
+        .status-icon.failed {
+            background: #ef4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Event Log */
+        .event-log {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .event-item {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .event-item:last-child {
+            border-bottom: none;
+        }
+
+        .event-time {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-bottom: 0.25rem;
+        }
+
+        .event-type {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.25rem;
+        }
+
+        .event-message {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .legal-case-manager {
+                padding: 1rem;
+            }
+        }
+
+        /* Loading States */
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e5e7eb;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="legal-case-manager">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">⚖️ Legal Case Document Manager</h1>
+        <p class="page-subtitle">
+            Upload and process legal documents with AI-powered analysis and validation
+        </p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Left Panel - File Upload & Processing -->
+        <div class="left-panel">
+            <!-- Case Selection -->
+            <div class="upload-section">
+                <h2 class="section-title">🗂️ Case Selection</h2>
+                <div class="form-group">
+                    <label for="caseSelect" class="form-label">Select Legal Case</label>
+                    <select id="caseSelect" class="form-select">
+                        <option value="">Select a case...</option>
+                    </select>
+                    <button type="button" id="createCaseBtn" class="btn btn-outline btn-sm" style="margin-top: 0.5rem;">
+                        ➕ Create New Case
+                    </button>
+                </div>
+            </div>
+
+            <!-- File Upload -->
+            <div class="upload-section">
+                <h2 class="section-title">📁 Document Upload</h2>
+                <div class="upload-dropzone" id="uploadDropzone">
+                    <div class="upload-icon">📄</div>
+                    <p class="upload-text">Drag & drop files here or <strong>click to browse</strong></p>
+                    <p class="upload-hint">Supports: PDF, Word, Excel, CSV, Images (Max 50MB per file)</p>
+                    <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.gif"
+                           style="display: none;">
+                </div>
+
+                <div id="fileList" class="file-list" style="display: none;">
+                    <!-- Uploaded files will appear here -->
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="description-section">
+                <h2 class="section-title">📝 Document Description</h2>
+                <textarea
+                        id="documentDescription"
+                        class="description-textarea"
+                        placeholder="Add a description for the uploaded documents (optional)..."
+                ></textarea>
+            </div>
+
+            <!-- Actions -->
+            <div class="actions-section">
+                <button type="button" id="clearAllBtn" class="btn btn-outline">
+                    🗑️ Clear All
+                </button>
+                <button type="button" id="uploadBtn" class="btn btn-primary" disabled>
+                    🚀 Upload & Process
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Panel - Status & Info -->
+        <div class="right-panel">
+            <!-- Case Info -->
+            <div class="case-info-card">
+                <div class="card-header">
+                    <h3 class="card-title">📊 Case Information</h3>
+                    <button type="button" id="refreshCaseBtn" class="btn btn-sm btn-ghost">🔄</button>
+                </div>
+                <div id="caseInfo">
+                    <p class="text-muted">Select a case to view information</p>
+                </div>
+            </div>
+
+            <!-- Processing Progress -->
+            <div class="progress-card">
+                <div class="card-header">
+                    <h3 class="card-title">⏳ Processing Progress</h3>
+                    <div id="overallProgress" class="text-sm text-muted">Ready</div>
+                </div>
+                <div id="progressList">
+                    <p class="text-muted">No active processing tasks</p>
+                </div>
+            </div>
+
+            <!-- Event Log -->
+            <div class="event-log-card">
+                <div class="card-header">
+                    <h3 class="card-title">📜 Activity Log</h3>
+                    <button type="button" id="refreshEventsBtn" class="btn btn-sm btn-ghost">🔄</button>
+                </div>
+                <div id="eventLog" class="event-log">
+                    <p class="text-muted">No recent activity</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="js/config/app-config.js"></script>
+<script src="js/services/api-service.js"></script>
+<script src="js/services/notification-service.js"></script>
+<script src="js/modules/shared/base-module.js"></script>
+<script src="js/modules/legal-case-manager.js"></script>
+
+<script>
+  // Initialize the Legal Case Manager
+  document.addEventListener('DOMContentLoaded', function () {
+    console.log('🏗️ Initializing Legal Case Manager...');
+
+    // Initialize services
+    window.apiService = new ApiService();
+    window.notificationService = new NotificationService();
+
+    // Initialize Legal Case Manager
+    const container = document.querySelector('.legal-case-manager');
+    window.legalCaseManager = new LegalCaseManager({
+      container: container,
+      apiService: window.apiService,
+      notificationService: window.notificationService
+    });
+
+    window.legalCaseManager.init().then(() => {
+      console.log('✅ Legal Case Manager initialized successfully');
+    }).catch(error => {
+      console.error('❌ Legal Case Manager initialization failed:', error);
+      window.notificationService.show('Failed to initialize Legal Case Manager', 'error');
+    });
+  });
+</script>
+</body>
+</html> 

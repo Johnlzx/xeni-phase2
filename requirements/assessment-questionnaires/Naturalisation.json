@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pre-Assessment Questionnaire - Naturalisation",
+  "description": "Case-level risk assessment for British Naturalisation applications (Form AN). Captures settlement basis and timing, residence requirement compliance, absence analysis, good character assessment, referee readiness, and multi-entity document disambiguation that the Home Office application form does not adequately assess upfront.",
+  "version": "1.1.0",
+  "visaType": "Naturalisation",
+
+  "metadata": {
+    "purpose": "Case risk assessment before application processing",
+    "maxQuestions": 10,
+    "estimatedCompletionTime": "5-7 minutes"
+  },
+
+  "questions": [
+    {
+      "id": "NAT-01",
+      "category": "Settlement Basis",
+      "question": "On what basis does the applicant hold settled status, and when was it granted?",
+      "type": "select",
+      "options": [
+        "ILR — granted via Skilled Worker (Tier 2) route, held for 12+ months",
+        "ILR — granted via Family (partner/spouse) route, held for 12+ months",
+        "ILR — granted via Long Residence (10-year) route, held for 12+ months",
+        "ILR — granted via other route (Tier 1, ancestry, refugee), held for 12+ months",
+        "ILR — granted less than 12 months ago",
+        "EU Settlement Scheme — settled status, held for 12+ months",
+        "EU Settlement Scheme — pre-settled status only (special pathway required)",
+        "Unsure of the exact basis or timing of settlement"
+      ],
+      "required": true,
+      "rationale": "The basis of settlement determines the qualifying residence period (5 years for standard naturalisation under Section 6(1), or 3 years for spouses of British citizens under Section 6(2)). ILR must have been held for at least 12 months at the date of application. Pre-settled status requires a special pathway with additional evidence. The Home Office form asks about settlement status but does not validate timing or assess which statutory section applies."
+    },
+
+    {
+      "id": "NAT-02",
+      "category": "Qualifying Route",
+      "question": "Is the applicant applying as the spouse or civil partner of a British citizen (Section 6(2)), or on the standard 5-year route (Section 6(1))?",
+      "type": "select",
+      "options": [
+        "Section 6(1) — standard 5-year qualifying period, not married to a British citizen",
+        "Section 6(2) — married to or civil partner of a British citizen, 3-year qualifying period",
+        "Section 6(2) — married to a British citizen but marriage is less than 3 years old",
+        "Unsure which section applies"
+      ],
+      "required": true,
+      "rationale": "Section 6(2) applicants benefit from a reduced qualifying period (3 years instead of 5) and more lenient absence allowances. However, the marriage must have existed throughout the qualifying period, and the British citizen spouse must have held citizenship throughout. The Home Office form asks about marital status but does not clearly guide which statutory section applies or validate the timing alignment."
+    },
+
+    {
+      "id": "NAT-03",
+      "category": "Residence & Absence Compliance",
+      "question": "Has the applicant been absent from the UK during the qualifying period, and if so, how extensive were the absences?",
+      "type": "select",
+      "options": [
+        "Minimal absences — well within limits (fewer than 270 days in 5 years / 135 days in 3 years)",
+        "Moderate absences — approaching but within the 450-day limit (5 years) or 270-day limit (3 years)",
+        "Absences exceed the limit — but there are exceptional circumstances (illness, travel restrictions, employer-mandated)",
+        "Absences exceed the limit — no exceptional circumstances",
+        "More than 90 days absent in the last 12 months",
+        "Unsure of exact absence totals"
+      ],
+      "required": true,
+      "rationale": "The Home Office applies strict absence limits: no more than 450 days in 5 years (Section 6(1)) or 270 days in 3 years (Section 6(2)), and no more than 90 days in the final 12 months. Excess absences can be waived in exceptional circumstances, but this requires strong evidence. The application form asks for travel dates but does not calculate totals or assess whether exceptional circumstances might apply."
+    },
+
+    {
+      "id": "NAT-04",
+      "category": "Presence on Qualifying Date",
+      "question": "Was the applicant physically present in the UK exactly 5 years (or 3 years for Section 6(2)) before the intended application submission date?",
+      "type": "select",
+      "options": [
+        "Yes — confirmed present in the UK on the qualifying date",
+        "No — was abroad on the qualifying date, need to calculate an alternative submission date",
+        "Unsure — need to check travel records"
+      ],
+      "required": true,
+      "rationale": "This is a technical but critical requirement: the applicant must have been physically in the UK exactly 5 years (or 3 years) before the Home Office receives the application. If they were abroad on that date, the application will be rejected regardless of all other criteria. This requires precise calculation that the form itself does not perform."
+    },
+
+    {
+      "id": "NAT-05",
+      "category": "Knowledge of English & Life in the UK",
+      "question": "Has the applicant met the Knowledge of Language and Life (KoLL) requirements?",
+      "type": "select",
+      "options": [
+        "Both met — Life in the UK test passed AND English language at B1+ proven",
+        "Life in the UK test passed — but English language evidence not yet obtained",
+        "English language proven — but Life in the UK test not yet passed",
+        "Neither requirement met yet",
+        "Exempt from both — aged 65+ or has a long-term physical/mental condition",
+        "Exempt from English — but Life in the UK test still required"
+      ],
+      "required": true,
+      "rationale": "Both the Life in the UK test and English language at CEFR B1 are mandatory prerequisites (unless exempt). The test must be passed before application submission — there is no conditional approval. The Home Office form asks whether these have been met but does not verify the evidence or check for exemption eligibility."
+    },
+
+    {
+      "id": "NAT-06",
+      "category": "Good Character",
+      "question": "Are there any character issues that could affect the good character assessment?",
+      "type": "select",
+      "options": [
+        "No character issues — no criminal convictions, no immigration breaches, no financial irregularities",
+        "Minor traffic offences only (e.g., speeding, parking) — no custodial sentence",
+        "Criminal conviction — non-custodial sentence, more than 3 years ago",
+        "Criminal conviction — custodial sentence served, rehabilitation period completed",
+        "Criminal conviction — within the last 3 years or rehabilitation period not complete",
+        "Tax evasion, benefit fraud, or financial dishonesty",
+        "Previous immigration breach (overstay, illegal working, deception)",
+        "Bankruptcy — discharged or ongoing"
+      ],
+      "required": true,
+      "rationale": "The good character requirement is broadly defined and the Home Office retains wide discretion. Convictions with custodial sentences have fixed waiting periods (4 years for up to 12 months imprisonment, 7 years for 12-48 months). Non-criminal issues (tax evasion, bankruptcy, immigration breaches) can also lead to refusal. The form asks general character questions but the Home Office guidance contains detailed character thresholds that lawyers must assess."
+    },
+
+    {
+      "id": "NAT-07",
+      "category": "Referees",
+      "question": "Does the applicant have two suitable referees who meet the Home Office requirements?",
+      "type": "select",
+      "options": [
+        "Yes — two referees identified, one is a professional person (as defined by the Home Office)",
+        "Yes — two referees identified, but unsure if one qualifies as a professional person",
+        "Only one suitable referee identified so far",
+        "No suitable referees identified yet",
+        "Referee is a relative or someone who may not be accepted"
+      ],
+      "required": true,
+      "rationale": "Naturalisation requires two referees: one must be a 'professional person' (as defined in the Home Office guidance — solicitor, doctor, teacher, bank officer, etc.) and neither can be a relative or someone connected with the applicant's immigration adviser. Both must be British citizens or have settled status and have known the applicant for at least 3 years. The form collects referee details but does not assess whether they meet the strict eligibility criteria."
+    },
+
+    {
+      "id": "NAT-08",
+      "category": "Future Intention",
+      "question": "Does the applicant intend to make the UK their principal home, or are there circumstances that might suggest otherwise?",
+      "type": "select",
+      "options": [
+        "UK is and will remain the principal home — no plans to live abroad",
+        "Plans to continue living in the UK but may spend extended periods abroad for work",
+        "May relocate abroad in the near future but wants citizenship before doing so",
+        "Currently working in Crown service or for a UK-established organisation abroad",
+        "Unsure of future living arrangements"
+      ],
+      "required": true,
+      "rationale": "Section 6(1)(d) requires the applicant to intend to make the UK their principal home (or be in Crown service / employed by a UK-linked international organisation). The Home Office can refuse naturalisation if there are indicators that the applicant will not reside in the UK. The form asks about intention but does not probe for the specific risk factors (overseas property, overseas employment contracts, minimal UK economic ties) that caseworkers consider."
+    },
+
+    {
+      "id": "NAT-09",
+      "category": "Document Ownership — Multi-Entity",
+      "question": "Will documents from individuals other than the applicant be uploaded (e.g., spouse's passport, referee documents, employer records)?",
+      "type": "select",
+      "options": [
+        "Applicant only — all documents belong to the applicant",
+        "Applicant + British citizen spouse — spouse's passport or birth certificate to prove citizenship for Section 6(2)",
+        "Applicant + spouse + referees — referee identity documents included",
+        "Applicant + employer — employment evidence and HMRC documents from the employer"
+      ],
+      "required": true,
+      "rationale": "Naturalisation applications primarily involve the applicant's own documents, but key multi-entity scenarios arise: (1) Section 6(2) applications require the British citizen spouse's passport or birth certificate to prove their citizenship — this must not be confused with the applicant's own passport; (2) referee identity may be submitted for pre-check — must not be mixed with applicant identity; (3) employer letters and P60s are issued by the employer and reference the applicant, but the company name and signatory must not be confused with applicant details. (4) Previous passports from different nationalities (dual nationals or renounced citizenships) must all be attributed to the applicant, not mistaken for different people."
+    },
+
+    {
+      "id": "NAT-10",
+      "category": "Document Ownership — Multiple Passports",
+      "question": "Does the applicant have or has the applicant previously held multiple passports (e.g., expired passports, passports from different nationalities, replaced passports)?",
+      "type": "select",
+      "options": [
+        "One current passport only — no previous passports to submit",
+        "One current passport + one or more expired passports (same nationality)",
+        "Current passport + passport from a different nationality (dual national or renounced citizenship)",
+        "Multiple expired passports spanning the qualifying residence period",
+        "Passport replaced during the qualifying period (lost, stolen, or renewed)"
+      ],
+      "required": true,
+      "rationale": "Naturalisation applications require travel history spanning 5 years (or 3 years), which often means submitting multiple passports. The AI must correctly identify that multiple passport scans belong to the same applicant across different time periods — not to different individuals. This is particularly confusing when: (1) an applicant has passports from two different countries (e.g., Nigerian passport expired 2021, new British passport from 2022 after previous naturalisation); (2) a passport was renewed mid-qualifying-period and both old and new are submitted; (3) the applicant's spouse's passport is also included for Section 6(2) proof. Without disambiguation, the AI may create duplicate person records or attribute travel history to the wrong individual."
+    }
+  ]
+}

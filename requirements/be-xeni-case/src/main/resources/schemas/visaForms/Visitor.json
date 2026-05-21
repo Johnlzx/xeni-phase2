@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://api.cosxai.com/schemas/forms/visitor/v2.2.0",
+  "type": "object",
+  "title": "UK Visitor Visa Application Profile Schema",
+  "description": "Comprehensive schema for automated pre-fill of UK visitor visa application, using modular molecules for better maintainability and reduced LLM context",
+  "x-llmHint": "Complete UK Standard Visitor Visa application. This is the main schema combining all sections. Match documents for: applicant identity (passport, ID), visit purpose and itinerary, UK accommodation bookings, financial evidence (bank statements, payslips), employment proof, travel history, sponsor/host invitation letters. Covers entire visitor visa online application form.",
+  "additionalProperties": false,
+  "required": [
+    "biometrics",
+    "currentImmigrationStatus",
+    "contactInformation",
+    "personalDetails",
+    "addressInformation",
+    "identityDocuments",
+    "employment",
+    "employmentHistory",
+    "incomeAndSavings",
+    "financialSituation",
+    "tripCost",
+    "publicFunds",
+    "plannedTravel",
+    "spokenLanguagePreference",
+    "visitPurpose",
+    "travelArrangements",
+    "accommodationInUK",
+    "specialCountryTravelHistory",
+    "ukTravelHistory",
+    "worldTravelHistory",
+    "ukVisaApplications",
+    "ukLeaveToRemain",
+    "immigrationHistory",
+    "characterAndCriminality"
+  ],
+  "properties": {
+    "biometrics": {
+      "$ref": "../molecules/Biometrics.json#/definitions/Biometrics",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "currentImmigrationStatus": {
+      "$ref": "../molecules/CurrentImmigrationStatus.json#/definitions/CurrentImmigrationStatus",
+      "x-section": "immigration-status",
+      "x-sectionTitle": "Immigration Status",
+      "x-sectionOrder": 3
+    },
+    "contactInformation": {
+      "$ref": "../molecules/Contact.json#/definitions/ContactInformation",
+      "x-section": "contact-address",
+      "x-sectionTitle": "Contact & Address",
+      "x-sectionOrder": 2
+    },
+    "personalDetails": {
+      "$ref": "../molecules/Base.json#/definitions/PersonalDetails",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "addressInformation": {
+      "$ref": "../molecules/Address.json#/definitions/AddressInformation",
+      "x-section": "contact-address",
+      "x-sectionTitle": "Contact & Address",
+      "x-sectionOrder": 2
+    },
+    "identityDocuments": {
+      "$ref": "../molecules/Base.json#/definitions/IdentityDocuments",
+      "x-section": "applicant-identity",
+      "x-sectionTitle": "Applicant Identity",
+      "x-sectionOrder": 1
+    },
+    "employment": {
+      "$ref": "../molecules/Employment.json#/definitions/Employment",
+      "x-section": "employment",
+      "x-sectionTitle": "Employment",
+      "x-sectionOrder": 6
+    },
+    "employmentHistory": {
+      "$ref": "../molecules/EmploymentHistory.json#/definitions/EmploymentHistory",
+      "x-section": "employment",
+      "x-sectionTitle": "Employment",
+      "x-sectionOrder": 6
+    },
+    "incomeAndSavings": {
+      "$ref": "../molecules/Finance.json#/definitions/IncomeAndSavings",
+      "x-section": "financial-overview",
+      "x-sectionTitle": "Financial Overview",
+      "x-sectionOrder": 7
+    },
+    "financialSituation": {
+      "$ref": "../molecules/Finance.json#/definitions/MonthlyExpenditure",
+      "x-section": "financial-overview",
+      "x-sectionTitle": "Financial Overview",
+      "x-sectionOrder": 7
+    },
+    "tripCost": {
+      "$ref": "../molecules/Finance.json#/definitions/TripCost",
+      "x-section": "financial-overview",
+      "x-sectionTitle": "Financial Overview",
+      "x-sectionOrder": 7
+    },
+    "publicFunds": {
+      "$ref": "../molecules/Finance.json#/definitions/PublicFunds",
+      "x-section": "financial-overview",
+      "x-sectionTitle": "Financial Overview",
+      "x-sectionOrder": 7
+    },
+    "plannedTravel": {
+      "$ref": "../molecules/Travel.json#/definitions/PlannedTravelDates",
+      "x-section": "travel-accommodation",
+      "x-sectionTitle": "Travel Plans & Accommodation",
+      "x-sectionOrder": 5
+    },
+    "spokenLanguagePreference": {
+      "$ref": "../molecules/Travel.json#/definitions/SpokenLanguagePreference",
+      "x-section": "visit-purpose",
+      "x-sectionTitle": "Visit Purpose & Arrangements",
+      "x-sectionOrder": 4
+    },
+    "visitPurpose": {
+      "$ref": "../molecules/VisitorSpecific.json#/definitions/VisitPurpose",
+      "x-section": "visit-purpose",
+      "x-sectionTitle": "Visit Purpose & Arrangements",
+      "x-sectionOrder": 4
+    },
+    "travelArrangements": {
+      "$ref": "../molecules/VisitorSpecific.json#/definitions/TravelArrangements",
+      "x-section": "visit-purpose",
+      "x-sectionTitle": "Visit Purpose & Arrangements",
+      "x-sectionOrder": 4
+    },
+    "familyInformation": {
+      "$ref": "../molecules/Family.json#/definitions/FamilyInformation",
+      "x-section": "family",
+      "x-sectionTitle": "Family",
+      "x-sectionOrder": 10
+    },
+    "accommodationInUK": {
+      "$ref": "../molecules/VisitorAccommodation.json#/definitions/AccommodationInUK",
+      "x-section": "travel-accommodation",
+      "x-sectionTitle": "Travel Plans & Accommodation",
+      "x-sectionOrder": 5
+    },
+    "specialCountryTravelHistory": {
+      "$ref": "../molecules/Travel.json#/definitions/SpecialCountryTravelHistory",
+      "x-section": "travel-history",
+      "x-sectionTitle": "Travel History",
+      "x-sectionOrder": 8
+    },
+    "ukTravelHistory": {
+      "$ref": "../molecules/Travel.json#/definitions/UKTravelHistory",
+      "x-section": "travel-history",
+      "x-sectionTitle": "Travel History",
+      "x-sectionOrder": 8
+    },
+    "worldTravelHistory": {
+      "$ref": "../molecules/Travel.json#/definitions/WorldTravelHistory",
+      "x-section": "travel-history",
+      "x-sectionTitle": "Travel History",
+      "x-sectionOrder": 8
+    },
+    "ukVisaApplications": {
+      "$ref": "../molecules/Base.json#/definitions/UKVisaApplications",
+      "x-section": "travel-history",
+      "x-sectionTitle": "Travel History",
+      "x-sectionOrder": 8
+    },
+    "ukLeaveToRemain": {
+      "$ref": "../molecules/Base.json#/definitions/UKLeaveToRemain",
+      "x-section": "travel-history",
+      "x-sectionTitle": "Travel History",
+      "x-sectionOrder": 8
+    },
+    "immigrationHistory": {
+      "$ref": "../molecules/ImmigrationHistory.json#/definitions/ImmigrationHistory",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 9
+    },
+    "characterAndCriminality": {
+      "$ref": "../molecules/Character.json#/definitions/CriminalityAndCharacter",
+      "x-section": "immigration-character",
+      "x-sectionTitle": "Immigration & Character",
+      "x-sectionOrder": 9
+    }
+  }
+}

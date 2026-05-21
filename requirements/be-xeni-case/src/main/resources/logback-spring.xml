@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!--
+        Shared logging configuration from be-core-common
+        Location: be-core-common/src/main/resources/logback-spring-shared.xml
+        
+        Features:
+        - JSON format (prod) / Text format (local profile)
+        - Full stack traces (no truncation)
+        - Clean JSON output (no duplicate level fields for Grafana)
+        - Standard MDC fields (traceId, userId, workspaceId, etc.)
+    -->
+    <include resource="logback-spring-shared.xml"/>
+
+    <!-- Service-specific loggers (optional) -->
+    <!--
+    <logger name="com.cosxai.gateway" level="DEBUG"/>
+    <logger name="org.springframework.cloud.gateway" level="DEBUG"/>
+    -->
+
+    <!-- Suppress benign font discovery errors from docx4j -->
+    <!-- These occur when documents reference fonts not installed on system (e.g., Chinese fonts like 等线) -->
+    <!-- Font substitutions are configured in WordToPdfConverter to handle missing fonts -->
+    <logger name="org.docx4j.fonts.BestMatchingMapper" level="WARN" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+    </logger>
+</configuration>

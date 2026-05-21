@@ -1,0 +1,317 @@
+@startuml E03_Fact_Extraction_and_Quality_Control
+
+' ============================================================
+' E03 — Fact Extraction & Quality Control Activity Diagram
+' Source: Epic #786, Stories US01–US21
+' Date: 2026-03-27
+' ============================================================
+
+skinparam activityBackgroundColor #F5F5F2
+skinparam activityBorderColor #0E4369
+skinparam activityArrowColor #0E4369
+skinparam activityDiamondBackgroundColor #FFF8F0
+skinparam activityDiamondBorderColor #0E4369
+skinparam noteBackgroundColor #FFFFF0
+skinparam noteBorderColor #999999
+skinparam partitionBackgroundColor #FAFAF8
+skinparam partitionBorderColor #0E4369
+skinparam swimlaneBorderColor #0E4369
+
+title E03 Fact Extraction & Quality Control — Complete Lifecycle
+
+|#F8F8FF|System|
+|#FFF8F0|Lawyer|
+
+' ============================================================
+' TRIGGER
+' ============================================================
+
+|System|
+start
+
+:Classified evidence received\nor client communication arrives;
+
+note right
+  Trigger sources:
+  · Classified evidence document (US01)
+  · Client/third-party communication (US07)
+  · Re-extraction request (US06)
+end note
+
+' ============================================================
+' PHASE 1: EXTRACTION
+' ============================================================
+
+partition "**Phase 1: Fact Extraction**" {
+
+  |System|
+  :Identify all extractable information\nin the document;
+
+  if (Matches a known Fact category?) then (yes)
+    :Extract structured fact\n(US01);
+
+    :Record provenance\n· Source document\n· Location within document\n· Initial confidence score;
+
+    :Record assertion method (US03)\n· Direct extraction / Type inference\n· Context inference / Calculation\n· Client statement / Preliminary unverified;
+
+    note right
+      **7 assertion methods** (US03)
+      Confidence high → low:
+      Human Asserted → Direct
+      → Type Inference → Context
+      → Calculation → Client Statement
+      → Preliminary Unverified
+    end note
+
+    :Attribute fact to correct\nperson or organisation (US02);
+
+    note right
+      Attribution based on E02
+      Application Party roles.
+      Multi-party documents →
+      fact attributed to all linked
+      parties, confidence reduced
+      → Provisionally Usable
+    end note
+
+    if (Document linked to\nmultiple parties?) then (yes)
+      :Mark as multi-party attribution\nReduce to Provisionally Usable;
+    else (no)
+    endif
+
+  else (no)
+    :Create unstructured note\nattached to evidence (US21);
+
+    note right
+      Does not enter Fact base.
+      Not subject to quality assessment.
+      Not used in any downstream process.
+      Visible to lawyer for reference only.
+    end note
+
+    |System|
+    stop
+  endif
+
+  |System|
+  :Generate extraction completeness\nreport (US04)\n· Facts successfully extracted\n· Expected but missing facts\n· Low-confidence extractions;
+}
+
+' ============================================================
+' PHASE 2: PRE-QA HUMAN REVIEW GATES
+' ============================================================
+
+partition "**Phase 2: Pre-QA Review Gates**" {
+
+  |System|
+  if (Sensitive or legally\nconsequential category?) then (yes)
+
+    |Lawyer|
+    :Gate 1 — Sensitive fact review (US08)\nVerify extraction accuracy;
+
+    note left
+      **Sensitive categories include:**
+      · Criminal convictions
+      · Health conditions
+      · Immigration enforcement history
+      · Asylum claims
+      · Financial threshold evidence
+      Flagged regardless of confidence.
+    end note
+
+    if (Extracted value correct?) then (confirm)
+      :Mark as reviewed\nProceed to quality assessment;
+    else (correct)
+      :Lawyer corrects value\nMark as Human Asserted\n→ Operationally Reliable;
+      |System|
+      stop
+    endif
+
+  else (no)
+
+    |System|
+    if (Extraction confidence\nbelow threshold?) then (yes)
+
+      |Lawyer|
+      :Gate 1 — Low-confidence review (US09)\nVerify extracted value;
+
+      if (Extracted value correct?) then (confirm)
+        :Mark as Human Asserted\n→ Operationally Reliable;
+        |System|
+        stop
+      else (correct)
+        :Lawyer corrects value\nMark as Human Asserted\n→ Operationally Reliable;
+        |System|
+        stop
+      endif
+
+    else (no)
+      |System|
+      :Confidence acceptable\nProceed to quality assessment;
+    endif
+
+  endif
+}
+
+' ============================================================
+' PHASE 3: MULTI-DIMENSIONAL QUALITY ASSESSMENT
+' ============================================================
+
+partition "**Phase 3: Quality Assessment**" {
+
+  |System|
+  :Perform 5-dimension quality\nassessment (US10);
+
+  note right
+    **5 assessment dimensions:**
+    1. Source reliability
+       Government doc > employer letter > client statement
+    2. Extraction quality
+       Clean scan > blurry handwriting
+    3. Corroboration
+       Multiple consistent sources > single source
+    4. Assertion method
+       Direct extraction > inference > client statement
+    5. Internal consistency
+       Aligns with other known facts?
+  end note
+
+  :Score each dimension independently\nCombine into overall confidence;
+
+  :Create quality assessment\naudit record (US12)\n· Dimension sub-scores\n· Assessment reasoning\n· Timestamp;
+
+  ' ---- Conflict Detection ----
+  if (Conflicts with existing\nactive fact?) then (yes)
+
+    |Lawyer|
+    :Conflict resolution (US14)\nPresent both values with sources\nand assertion methods;
+
+    :Lawyer selects preferred value\nRecords reasoning;
+
+    |System|
+    :Superseded value marked as\nsuperseded (US15)\nFull history preserved;
+
+  else (no)
+  endif
+
+  ' ---- Tier Assignment ----
+  |System|
+  :Assign quality tier (US11);
+
+  if (Overall confidence\n>= Reliable threshold?) then (high)
+
+    if (Legally consequential\ncategory?) then (yes)
+
+      :Cap at Provisionally Usable\n(cannot auto-promote);
+
+      |Lawyer|
+      :Gate 2 — Mandatory confirmation\nfor legally consequential facts (US17);
+
+      note left
+        **Dual-gate mechanism:**
+        Gate 1 at extraction (US08)
+        Gate 2 at quality assessment (US17)
+        Highest-risk facts require two
+        separate human confirmations
+        before entering any filing.
+      end note
+
+      if (Lawyer confirms?) then (confirm)
+        |System|
+        #D4FFD4:Tier = **Operationally Reliable**;
+      else (correct / reject)
+        |System|
+        :Corrected → Human Asserted → OR\nRejected → Unreliable;
+      endif
+
+    else (no)
+      |System|
+      #D4FFD4:Tier = **Operationally Reliable**;
+    endif
+
+  elseif (Overall confidence\n>= Provisional threshold?) then (medium)
+    |System|
+    #FFFFD4:Tier = **Provisionally Usable**;
+
+  else (low)
+    |System|
+    #FFD4D4:Tier = **Unreliable**;
+  endif
+}
+
+' ============================================================
+' PHASE 4: DOWNSTREAM EFFECTS
+' ============================================================
+
+partition "**Phase 4: Downstream Effects**" {
+
+  |System|
+  if (Quality tier?) then (Operationally Reliable)
+
+    #D4FFD4:Update checklist (US05)\nRequirement marked as satisfied;
+
+    :Available for:\n· Form completion\n· Eligibility analysis\n· Government filing submission;
+
+  elseif (Quality tier?) then (Provisionally Usable)
+
+    #FFFFD4:Update checklist (US05)\nRequirement marked as\nprovisionally satisfied\n(pending confirmation);
+
+    :Available for internal\ncase preparation only\n**Blocked from government filing**;
+
+    |Lawyer|
+    :Enter confirmation queue (US13)\n· Confirm → promote to OR\n· Correct → Human Asserted → OR\n· Reject → demote to Unreliable;
+
+    |System|
+    :Checklist cascading update (US18)\nReflects confirm / correct / reject;
+
+  else (Unreliable)
+
+    #FFD4D4:Excluded from working view\nNo checklist update\nRetained for audit only;
+
+    note right
+      Unreliable facts are not
+      surfaced in daily views.
+      Lawyer can deliberately
+      search and recover (US20).
+    end note
+
+  endif
+}
+
+' ============================================================
+' PHASE 5: ONGOING LIFECYCLE
+' ============================================================
+
+partition "**Phase 5: Ongoing Lifecycle**" {
+
+  |System|
+  :Monitor evidence validity;
+
+  if (Supporting evidence\nexpired or stale?) then (yes)
+    :Trigger automatic re-assessment (US16)\n· Sole source → quality downgrade\n· Multiple sources → re-evaluate all;
+
+    :Checklist cascading update (US18)\nRevoke satisfied status if downgraded;
+  else (no)
+  endif
+
+  if (New evidence supersedes\nexisting evidence?) then (yes)
+    :Mark old fact as superseded (US15)\nTrigger re-extraction (US06);
+  else (no)
+  endif
+
+  if (Lawyer requests\non-demand review?) then (yes)
+
+    |Lawyer|
+    :Initiate on-demand quality\nreview (US19)\nSingle fact / batch / all facts;
+
+    |System|
+    :Execute review (same as Phase 3)\nGenerate audit record;
+
+  else (no)
+  endif
+}
+
+|System|
+stop
+
+@enduml

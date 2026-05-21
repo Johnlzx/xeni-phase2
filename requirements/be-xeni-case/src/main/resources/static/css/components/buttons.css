@@ -1,0 +1,614 @@
+/**
+ * Button Components - Liquid Glass Design System
+ * Apple-inspired dynamic glass buttons with lensing, specular highlights, and fluid behaviors
+ */
+
+/* Base Liquid Glass Button */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-fluid);
+    font-size: var(--font-sm);
+    font-weight: var(--font-medium);
+    line-height: var(--leading-tight);
+    text-decoration: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    white-space: nowrap;
+    user-select: none;
+    height: var(--button-height);
+    min-width: fit-content;
+
+    /* Liquid Glass Material Properties */
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.2);
+    background: var(--bg-glass-base);
+    box-shadow: var(--shadow-glass-md);
+    color: var(--text-on-glass);
+
+    /* Fluid Transitions */
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-gentle),
+    transform var(--fluid-duration-fast) var(--fluid-ease-smooth),
+    box-shadow var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+/* Specular Highlight Layer */
+.btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--glass-highlight-idle);
+    border-radius: inherit;
+    opacity: 1;
+    transition: all var(--fluid-duration-medium) var(--fluid-ease-gentle);
+    pointer-events: none;
+}
+
+/* Interactive Light Sweep Effect */
+.btn::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -100%;
+    width: 150%;
+    height: 200%;
+    background: linear-gradient(
+            45deg,
+            transparent 30%,
+            rgba(255, 255, 255, 0.1) 50%,
+            transparent 70%
+    );
+    transform: rotate(45deg);
+    transition: left var(--fluid-duration-slow) var(--fluid-ease-gentle);
+    pointer-events: none;
+    opacity: 0;
+}
+
+/* Hover State - Enhanced Glass Effect */
+.btn:hover {
+    transform: var(--glass-hover-transform);
+    backdrop-filter: blur(var(--glass-blur-intense)) saturate(1.4);
+    box-shadow: var(--shadow-glass-lg);
+    border-color: var(--border-glass-strong);
+}
+
+.btn:hover::before {
+    background: var(--glass-highlight-hover);
+}
+
+.btn:hover::after {
+    left: 100%;
+    opacity: 1;
+}
+
+/* Active State - Fluid Compression */
+.btn:active {
+    transform: var(--glass-active-transform);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    box-shadow: var(--shadow-glass-sm);
+}
+
+.btn:active::before {
+    background: var(--glass-highlight-active);
+}
+
+/* Focus State - Accessible Glass Ring */
+.btn:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-glass-md), var(--glass-focus-ring);
+}
+
+/* Disabled State */
+.btn:disabled,
+.btn.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+    backdrop-filter: blur(var(--glass-blur-subtle)) saturate(0.8);
+    transform: none;
+}
+
+/* Button Sizes with Proportional Glass Effects */
+.btn-xs {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-xs);
+    height: 1.75rem;
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(calc(var(--glass-blur-base) * 0.6)) saturate(1.1);
+}
+
+.btn-sm {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-sm);
+    height: 2rem;
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(calc(var(--glass-blur-base) * 0.8)) saturate(1.15);
+}
+
+.btn-md {
+    padding: var(--space-3) var(--space-5);
+    font-size: var(--font-sm);
+    height: var(--button-height);
+    border-radius: var(--radius-fluid);
+}
+
+.btn-lg {
+    padding: var(--space-4) var(--space-6);
+    font-size: var(--font-base);
+    height: 3rem;
+    border-radius: var(--radius-xl);
+    backdrop-filter: blur(calc(var(--glass-blur-base) * 1.2)) saturate(1.3);
+}
+
+.btn-xl {
+    padding: var(--space-5) var(--space-8);
+    font-size: var(--font-lg);
+    height: 3.5rem;
+    border-radius: var(--radius-2xl);
+    backdrop-filter: blur(calc(var(--glass-blur-base) * 1.4)) saturate(1.4);
+}
+
+/* Primary Button - Enhanced Glass with Tinted Material */
+.btn-primary {
+    background: linear-gradient(
+            135deg,
+            var(--primary-glass) 0%,
+            var(--primary-glass-tinted) 100%
+    );
+    border-color: var(--border-glass-strong);
+    color: var(--primary-color);
+    font-weight: var(--font-semibold);
+}
+
+.btn-primary::before {
+    background: linear-gradient(135deg,
+    rgba(102, 126, 234, 0.15) 0%,
+    rgba(102, 126, 234, 0.08) 50%,
+    rgba(102, 126, 234, 0.2) 100%);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(
+            135deg,
+            var(--primary-glass-tinted) 0%,
+            rgba(102, 126, 234, 0.25) 100%
+    );
+    color: var(--primary-dark);
+}
+
+.btn-primary:hover::before {
+    background: linear-gradient(135deg,
+    rgba(102, 126, 234, 0.25) 0%,
+    rgba(102, 126, 234, 0.15) 50%,
+    rgba(102, 126, 234, 0.35) 100%);
+}
+
+/* Secondary Button - Pure Glass Material */
+.btn-secondary {
+    background: var(--bg-glass-base);
+    color: var(--text-on-glass);
+    border-color: var(--border-glass);
+}
+
+.btn-secondary:hover {
+    background: var(--bg-glass-elevated);
+    color: var(--text-primary);
+    border-color: var(--border-glass-strong);
+}
+
+/* Success Button - Environmental Glass Tinting */
+.btn-success {
+    background: linear-gradient(
+            135deg,
+            var(--success-glass) 0%,
+            rgba(16, 185, 129, 0.18) 100%
+    );
+    border-color: rgba(16, 185, 129, 0.3);
+    color: var(--success-color);
+}
+
+.btn-success::before {
+    background: linear-gradient(135deg,
+    rgba(16, 185, 129, 0.12) 0%,
+    rgba(16, 185, 129, 0.06) 50%,
+    rgba(16, 185, 129, 0.18) 100%);
+}
+
+.btn-success:hover {
+    background: linear-gradient(
+            135deg,
+            rgba(16, 185, 129, 0.18) 0%,
+            rgba(16, 185, 129, 0.25) 100%
+    );
+    border-color: rgba(16, 185, 129, 0.4);
+}
+
+/* Warning Button */
+.btn-warning {
+    background: linear-gradient(
+            135deg,
+            var(--warning-glass) 0%,
+            rgba(245, 158, 11, 0.18) 100%
+    );
+    border-color: rgba(245, 158, 11, 0.3);
+    color: var(--warning-color);
+}
+
+.btn-warning::before {
+    background: linear-gradient(135deg,
+    rgba(245, 158, 11, 0.12) 0%,
+    rgba(245, 158, 11, 0.06) 50%,
+    rgba(245, 158, 11, 0.18) 100%);
+}
+
+.btn-warning:hover {
+    background: linear-gradient(
+            135deg,
+            rgba(245, 158, 11, 0.18) 0%,
+            rgba(245, 158, 11, 0.25) 100%
+    );
+    border-color: rgba(245, 158, 11, 0.4);
+}
+
+/* Danger Button */
+.btn-danger {
+    background: linear-gradient(
+            135deg,
+            var(--danger-glass) 0%,
+            rgba(239, 68, 68, 0.18) 100%
+    );
+    border-color: rgba(239, 68, 68, 0.3);
+    color: var(--danger-color);
+}
+
+.btn-danger::before {
+    background: linear-gradient(135deg,
+    rgba(239, 68, 68, 0.12) 0%,
+    rgba(239, 68, 68, 0.06) 50%,
+    rgba(239, 68, 68, 0.18) 100%);
+}
+
+.btn-danger:hover {
+    background: linear-gradient(
+            135deg,
+            rgba(239, 68, 68, 0.18) 0%,
+            rgba(239, 68, 68, 0.25) 100%
+    );
+    border-color: rgba(239, 68, 68, 0.4);
+}
+
+/* Outline Variants - Clear Glass Material */
+.btn-outline {
+    background: rgba(255, 255, 255, 0.4);
+    color: var(--text-primary);
+    border: 2px solid var(--border-glass);
+    backdrop-filter: blur(var(--glass-blur-subtle)) saturate(1.4);
+}
+
+.btn-outline:hover {
+    background: var(--bg-glass-base);
+    border-color: var(--border-glass-strong);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.3);
+}
+
+.btn-outline-primary {
+    background: rgba(102, 126, 234, 0.08);
+    color: var(--primary-color);
+    border: 2px solid rgba(102, 126, 234, 0.3);
+}
+
+.btn-outline-primary:hover {
+    background: var(--primary-glass-tinted);
+    color: var(--primary-dark);
+    border-color: rgba(102, 126, 234, 0.5);
+}
+
+/* Ghost Variants - Minimal Glass Effect */
+.btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+
+.btn-ghost:hover {
+    background: var(--bg-glass-base);
+    color: var(--text-primary);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.2);
+    box-shadow: var(--shadow-glass-sm);
+}
+
+.btn-link {
+    background: transparent;
+    color: var(--primary-color);
+    border: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    text-decoration: none;
+    position: relative;
+}
+
+.btn-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform var(--fluid-duration-medium) var(--fluid-ease-gentle);
+}
+
+.btn-link:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+}
+
+/* Button Shapes with Enhanced Glass Curvature */
+.btn-round {
+    border-radius: var(--radius-full);
+}
+
+.btn-square {
+    border-radius: var(--radius-xs);
+}
+
+.btn-circle {
+    border-radius: var(--radius-full);
+    width: var(--button-height);
+    padding: 0;
+    aspect-ratio: 1;
+}
+
+/* Button Groups with Seamless Glass Continuity */
+.btn-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.btn-group-attached {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    border-radius: var(--radius-fluid);
+    padding: 2px;
+    background: var(--bg-glass-base);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.1);
+    box-shadow: var(--shadow-glass-sm);
+}
+
+.btn-group-attached .btn {
+    border-radius: 0;
+    border: none;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+    margin: 0;
+}
+
+.btn-group-attached .btn:first-child {
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+.btn-group-attached .btn:last-child {
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+
+.btn-group-attached .btn:only-child {
+    border-radius: var(--radius-lg);
+}
+
+.btn-group-attached .btn:hover {
+    background: var(--bg-glass-elevated);
+    backdrop-filter: blur(var(--glass-blur-subtle)) saturate(1.2);
+}
+
+/* Loading State with Liquid Animation */
+.btn-loading {
+    position: relative;
+    color: transparent !important;
+    pointer-events: none;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid transparent;
+    border-top: 2px solid currentColor;
+    border-radius: var(--radius-full);
+    animation: liquidSpin 1s linear infinite;
+}
+
+@keyframes liquidSpin {
+    0% {
+        transform: translate(-50%, -50%) rotate(0deg);
+        border-top-color: rgba(255, 255, 255, 0.8);
+    }
+    25% {
+        border-top-color: rgba(255, 255, 255, 0.4);
+    }
+    50% {
+        transform: translate(-50%, -50%) rotate(180deg);
+        border-top-color: rgba(255, 255, 255, 0.8);
+    }
+    75% {
+        border-top-color: rgba(255, 255, 255, 0.4);
+    }
+    100% {
+        transform: translate(-50%, -50%) rotate(360deg);
+        border-top-color: rgba(255, 255, 255, 0.8);
+    }
+}
+
+/* Icon Buttons with Perfect Glass Spheres */
+.btn-icon {
+    width: var(--button-height);
+    padding: 0;
+    aspect-ratio: 1;
+    border-radius: var(--radius-full);
+}
+
+.btn-icon-left {
+    flex-direction: row;
+}
+
+.btn-icon-right {
+    flex-direction: row-reverse;
+}
+
+/* Button with Contextual Glass Adaptation */
+.btn-adaptive {
+    background: var(--glass-tint-neutral);
+    backdrop-filter: blur(var(--glass-blur-base)) saturate(1.3);
+    border-color: var(--border-glass);
+}
+
+.btn-adaptive:hover {
+    background: var(--glass-tint-warm);
+    backdrop-filter: blur(var(--glass-blur-intense)) saturate(1.5);
+}
+
+/* Floating Action Button - Elevated Glass Sphere */
+.btn-fab {
+    position: fixed;
+    bottom: var(--space-6);
+    right: var(--space-6);
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--radius-full);
+    backdrop-filter: blur(var(--glass-blur-intense)) saturate(1.4);
+    background: var(--primary-glass-tinted);
+    box-shadow: var(--shadow-glass-xl);
+    border: 1px solid var(--border-glass-strong);
+    z-index: var(--z-fixed);
+}
+
+.btn-fab:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 12px 40px rgba(102, 126, 234, 0.3);
+}
+
+/* Responsive Design with Liquid Adaptation */
+@media (max-width: 768px) {
+    .btn {
+        padding: var(--space-3) var(--space-4);
+        font-size: var(--font-sm);
+        border-radius: var(--radius-lg);
+    }
+
+    .btn-lg,
+    .btn-xl {
+        padding: var(--space-4) var(--space-5);
+        font-size: var(--font-base);
+        height: 2.75rem;
+        border-radius: var(--radius-xl);
+    }
+
+    .btn-group {
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    .btn-group-attached {
+        flex-direction: column;
+        width: 100%;
+        border-radius: var(--radius-xl);
+    }
+
+    .btn-group-attached .btn:first-child {
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .btn-group-attached .btn:last-child {
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    }
+
+    .btn-fab {
+        bottom: var(--space-4);
+        right: var(--space-4);
+        width: 3rem;
+        height: 3rem;
+    }
+}
+
+/* Touch Device Optimizations */
+@media (hover: none) {
+    .btn:hover {
+        transform: none;
+    }
+
+    .btn:active {
+        transform: var(--glass-active-transform);
+    }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .btn {
+        transition: background-color var(--fluid-duration-fast) ease,
+        border-color var(--fluid-duration-fast) ease;
+    }
+
+    .btn::before,
+    .btn::after {
+        transition: opacity var(--fluid-duration-fast) ease;
+    }
+
+    .btn:hover {
+        transform: none;
+    }
+
+    .btn-loading::after {
+        animation: none;
+        border: 2px solid currentColor;
+        border-top-color: transparent;
+    }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+    .btn {
+        backdrop-filter: blur(2px);
+        background: rgba(255, 255, 255, 0.95);
+        border: 2px solid var(--text-primary);
+        color: var(--text-primary);
+    }
+
+    .btn:hover {
+        background: var(--text-primary);
+        color: var(--bg-primary);
+    }
+}
+
+/* Print Styles */
+@media print {
+    .btn {
+        background: white !important;
+        color: black !important;
+        border: 1px solid black !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+        text-decoration: none !important;
+    }
+
+    .btn::before,
+    .btn::after {
+        display: none !important;
+    }
+} 

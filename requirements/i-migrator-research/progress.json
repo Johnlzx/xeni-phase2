@@ -1,0 +1,113 @@
+{
+  "task": "i-migrator-exploration",
+  "started": "2026-03-07T05:32:38.658933+00:00",
+  "completed": [
+    {
+      "path": [
+        "Outside UK",
+        "Visit",
+        "Tourism",
+        "China",
+        "No HK passport",
+        "No other nationality",
+        "18+",
+        "National of country",
+        "No exclusions",
+        "No convictions",
+        "No refusal",
+        "No partner",
+        "6 months or less",
+        "Short-term",
+        "Tourism only",
+        "Self-funded",
+        "Can evidence income"
+      ],
+      "outcome": "Tourist Visit Visa",
+      "file": "results/20260307-1400-tourism-china-self-funded.md",
+      "timestamp": "2026-03-07T06:16:54.744005+00:00"
+    },
+    {
+      "path": [
+        "Outside UK",
+        "Visit",
+        "Tourism",
+        "France",
+        "No other nationality",
+        "ETA route"
+      ],
+      "outcome": "Tourism ETA",
+      "file": "results/20260307-1420-tourism-france-eta.md",
+      "timestamp": "2026-03-07T06:21:30.561548+00:00"
+    },
+    {
+      "path": [
+        "Outside UK",
+        "Visit",
+        "Tourism",
+        "Nigeria",
+        "No other nationality",
+        "Visa route"
+      ],
+      "outcome": "Tourist Visit Visa (same as China)",
+      "file": "results/20260307-1420-tourism-france-eta.md",
+      "timestamp": "2026-03-07T06:23:09.222457+00:00"
+    },
+    {
+      "path": [
+        "Outside UK",
+        "Work",
+        "Employer",
+        "UK employer",
+        "New job",
+        "Has sponsor licence"
+      ],
+      "outcome": "Skilled Worker Visa",
+      "file": "results/20260307-1440-work-employer-skilled-worker.md",
+      "timestamp": "2026-03-07T06:45:16.353592+00:00"
+    },
+    {
+      "path": [
+        "Outside UK",
+        "Live with partner",
+        "Spouse"
+      ],
+      "outcome": "Spouse Visa",
+      "file": "results/20260307-1445-partner-spouse-visa.md",
+      "timestamp": "2026-03-07T06:47:10.840258+00:00"
+    },
+    {
+      "path": [
+        "Outside UK",
+        "Study"
+      ],
+      "outcome": "NOT IMPLEMENTED - contact us",
+      "file": "N/A",
+      "timestamp": "2026-03-07T06:50:54.714166+00:00"
+    },
+    {
+      "path": [
+        "Outside UK",
+        "Business/Invest"
+      ],
+      "outcome": "NOT IMPLEMENTED - contact us",
+      "file": "N/A",
+      "timestamp": "2026-03-07T06:50:54.741425+00:00"
+    },
+    {
+      "path": [
+        "Outside UK",
+        "Live with family"
+      ],
+      "outcome": "NOT IMPLEMENTED - contact us",
+      "file": "N/A",
+      "timestamp": "2026-03-07T06:50:54.762724+00:00"
+    }
+  ],
+  "frontier": [],
+  "coverage": {
+    "explored": 8,
+    "estimated_total": 30,
+    "percent": 27
+  },
+  "errors": []
+}

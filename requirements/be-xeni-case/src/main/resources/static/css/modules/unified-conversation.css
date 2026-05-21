@@ -1,0 +1,330 @@
+/**
+ * Unified Conversation Message Styles
+ * Supports both SSE real-time and historical conversation messages
+ */
+
+.conversation-container {
+    max-height: 600px;
+    overflow-y: auto;
+    padding: 1rem;
+    border: 1px solid #e1e5e9;
+    border-radius: 8px;
+    background: #fafbfc;
+}
+
+/* Base message styling */
+.conversation-message {
+    background: white;
+    border: 1px solid #e1e5e9;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+
+.conversation-message.new-message {
+    animation: slideInRight 0.3s ease, highlightNew 2s ease;
+    border-color: #007bff;
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);
+}
+
+/* Message type styles */
+.message-type-system {
+    border-left: 4px solid #6c757d;
+}
+
+.message-type-assistant {
+    border-left: 4px solid #28a745;
+}
+
+.message-type-user {
+    border-left: 4px solid #007bff;
+}
+
+.message-type-notification {
+    border-left: 4px solid #ffc107;
+}
+
+/* Status-based styling */
+.status-success {
+    background: linear-gradient(135deg, #f8fff9 0%, #e8f5e8 100%);
+    border-color: #28a745;
+}
+
+.status-warning {
+    background: linear-gradient(135deg, #fffef8 0%, #fef9e7 100%);
+    border-color: #ffc107;
+}
+
+.status-error {
+    background: linear-gradient(135deg, #fff8f8 0%, #fdeaea 100%);
+    border-color: #dc3545;
+}
+
+.status-info {
+    background: linear-gradient(135deg, #f8fcff 0%, #e3f2fd 100%);
+    border-color: #17a2b8;
+}
+
+/* Message header */
+.message-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.message-icon {
+    margin-right: 0.75rem;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.message-icon i {
+    font-size: 18px;
+    color: #495057;
+}
+
+.message-title {
+    font-weight: 600;
+    color: #212529;
+    flex-grow: 1;
+    font-size: 1.1rem;
+}
+
+.message-timestamp {
+    font-size: 0.875rem;
+    color: #6c757d;
+    font-style: italic;
+}
+
+/* Message content */
+.message-content {
+    line-height: 1.6;
+    color: #495057;
+    margin-bottom: 1rem;
+}
+
+.message-content strong {
+    color: #212529;
+    font-weight: 600;
+}
+
+.message-content em {
+    font-style: italic;
+    color: #6c757d;
+}
+
+/* Progress bar */
+.message-progress {
+    margin: 0.75rem 0;
+    display: flex;
+    align-items: center;
+}
+
+.progress-bar {
+    flex-grow: 1;
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-right: 0.75rem;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #007bff, #0056b3);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.progress-text {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #495057;
+    min-width: 40px;
+}
+
+/* Action buttons */
+.message-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #e9ecef;
+}
+
+.action-btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid #e1e5e9;
+    border-radius: 4px;
+    background: white;
+    color: #495057;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+    background: #f8f9fa;
+    border-color: #adb5bd;
+}
+
+.action-primary {
+    background: #007bff;
+    color: white;
+    border-color: #007bff;
+}
+
+.action-primary:hover {
+    background: #0056b3;
+    border-color: #0056b3;
+}
+
+.action-danger {
+    background: #dc3545;
+    color: white;
+    border-color: #dc3545;
+}
+
+.action-danger:hover {
+    background: #c82333;
+    border-color: #c82333;
+}
+
+.action-success {
+    background: #28a745;
+    color: white;
+    border-color: #28a745;
+}
+
+.action-success:hover {
+    background: #1e7e34;
+    border-color: #1e7e34;
+}
+
+/* Metadata (hidden by default) */
+.message-metadata {
+    margin-top: 1rem;
+    padding: 0.75rem;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+}
+
+.message-metadata pre {
+    margin: 0;
+    white-space: pre-wrap;
+    color: #495057;
+}
+
+/* Icon styles */
+.icon-upload {
+    color: #007bff;
+}
+
+.icon-check-circle {
+    color: #28a745;
+}
+
+.icon-warning {
+    color: #ffc107;
+}
+
+.icon-error {
+    color: #dc3545;
+}
+
+.icon-info {
+    color: #17a2b8;
+}
+
+.icon-document {
+    color: #6c757d;
+}
+
+.icon-ai {
+    color: #6f42c1;
+}
+
+/* Animations */
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes highlightNew {
+    0% {
+        background: rgba(0, 123, 255, 0.1);
+    }
+    100% {
+        background: white;
+    }
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .message-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .message-timestamp {
+        margin-top: 0.25rem;
+        align-self: flex-end;
+    }
+
+    .message-actions {
+        flex-direction: column;
+    }
+
+    .action-btn {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+/* Dark theme support */
+@media (prefers-color-scheme: dark) {
+    .conversation-container {
+        background: #1e1e1e;
+        border-color: #333;
+    }
+
+    .conversation-message {
+        background: #2d2d2d;
+        border-color: #444;
+        color: #e0e0e0;
+    }
+
+    .message-title {
+        color: #ffffff;
+    }
+
+    .message-content {
+        color: #cccccc;
+    }
+
+    .action-btn {
+        background: #3d3d3d;
+        border-color: #555;
+        color: #e0e0e0;
+    }
+
+    .action-btn:hover {
+        background: #4d4d4d;
+    }
+} 

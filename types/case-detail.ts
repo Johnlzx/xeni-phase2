@@ -616,7 +616,7 @@ export interface CaseDetailActions {
 
   // Document Groups
   setDocumentGroups: (groups: DocumentGroup[]) => void;
-  addDocumentGroup: (templateName: string) => void;
+  addDocumentGroup: (templateName: string) => string;
   deleteDocumentGroup: (groupId: string) => void;
   renameDocumentGroup: (groupId: string, newTitle: string) => void;
   resetGroupTitle: (groupId: string) => void;

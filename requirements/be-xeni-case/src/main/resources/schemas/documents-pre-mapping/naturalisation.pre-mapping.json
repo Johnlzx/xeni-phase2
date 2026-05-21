@@ -1,0 +1,90 @@
+{
+  "visaType": "British Citizenship (Naturalisation)",
+  "visaTypeSlug": "naturalisation",
+  "source": "Document & Visa Logic Review.docx",
+  "sections": {
+    "A": {
+      "sectionName": "Applicant Identity",
+      "sectionKey": "applicant-identity",
+      "documents": [
+        "PASSPORT",
+        "NATIONAL_IDENTIFICATION_CARD",
+        "BIOMETRIC_RESIDENCE_PERMIT",
+        "EVISA_SHARE_CODE",
+        "BIRTH_CERTIFICATE"
+      ]
+    },
+    "B": {
+      "sectionName": "Contact & Address",
+      "sectionKey": "contact-address",
+      "documents": [
+        "COUNCIL_TAX_BILL",
+        "UTILITY_BILL"
+      ]
+    },
+    "C": {
+      "sectionName": "Relationship & Family",
+      "sectionKey": "relationship-family",
+      "documents": [
+        "MARRIAGE_CERTIFICATE",
+        "CIVIL_PARTNERSHIP_CERTIFICATE",
+        "DIVORCE_CERTIFICATE",
+        "BIRTH_CERTIFICATE",
+        "PASSPORT"
+      ]
+    },
+    "D": {
+      "sectionName": "Settlement Status",
+      "sectionKey": "settlement-status",
+      "documents": [
+        "INDEFINITE_LEAVE_DOCUMENT",
+        "EVISA_SHARE_CODE"
+      ]
+    },
+    "E": {
+      "sectionName": "Knowledge Requirements",
+      "sectionKey": "knowledge-requirements",
+      "documents": [
+        "LIFE_IN_UK_TEST_CERTIFICATE",
+        "ENGLISH_LANGUAGE_CERTIFICATE",
+        "DEGREE_CERTIFICATE"
+      ]
+    },
+    "F": {
+      "sectionName": "Residence & Travel",
+      "sectionKey": "residence-travel",
+      "documents": [
+        "PREVIOUS_PASSPORT",
+        "COUNCIL_TAX_BILL",
+        "UTILITY_BILL",
+        "TENANCY_AGREEMENT",
+        "MORTGAGE_STATEMENT",
+        "LAND_REGISTRY_DOCUMENT"
+      ]
+    },
+    "G": {
+      "sectionName": "Employment",
+      "sectionKey": "employment",
+      "documents": [
+        "EMPLOYMENT_CONTRACT",
+        "EMPLOYMENT_LETTER",
+        "PAYSLIP",
+        "HMRC_CORRESPONDENCE",
+        "P60_FORM",
+        "TAX_RETURN_SA302"
+      ]
+    },
+    "H": {
+      "sectionName": "Immigration & Character",
+      "sectionKey": "immigration-character",
+      "documents": [
+        "CRIMINAL_RECORD_CERTIFICATE"
+      ]
+    },
+    "I": {
+      "sectionName": "Application Admin",
+      "sectionKey": "application-admin",
+      "documents": []
+    }
+  }
+}

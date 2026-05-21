@@ -1,0 +1,214 @@
+package com.cosxai.legalcase.util;
+
+import com.cosxai.legalcase.domain.DocumentSegment;
+import com.cosxai.legalcase.domain.DocumentType;
+import com.cosxai.legalcase.domain.PageClassification;
+import com.cosxai.legalcase.schema.SchemaMatchResult;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SegmentMergerTest {
+
+    @Test
+    void testMergingDisabled_createsOneSegmentPerPage() {
+        // Given: 6 consecutive pages with same type
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.BANK_STATEMENT, 0.9, "Page 0", List.of()),
+            new PageClassification(1, DocumentType.BANK_STATEMENT, 0.9, "Page 1", List.of()),
+            new PageClassification(2, DocumentType.BANK_STATEMENT, 0.9, "Page 2", List.of()),
+            new PageClassification(3, DocumentType.BANK_STATEMENT, 0.9, "Page 3", List.of()),
+            new PageClassification(4, DocumentType.BANK_STATEMENT, 0.9, "Page 4", List.of()),
+            new PageClassification(5, DocumentType.BANK_STATEMENT, 0.9, "Page 5", List.of())
+        );
+
+        // When: Merging disabled (maxPages = 1)
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 1);
+
+        // Then: 6 segments (one per page)
+        assertThat(segments).hasSize(6);
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0);
+        assertThat(segments.get(1).getPageIndices()).containsExactly(1);
+        assertThat(segments.get(5).getPageIndices()).containsExactly(5);
+    }
+
+    @Test
+    void testMergingSameType_mergesConsecutivePagesWithSameType() {
+        // Given: 6 consecutive pages with same type
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.BANK_STATEMENT, 0.9, "Page 0", List.of()),
+            new PageClassification(1, DocumentType.BANK_STATEMENT, 0.9, "Page 1", List.of()),
+            new PageClassification(2, DocumentType.BANK_STATEMENT, 0.9, "Page 2", List.of()),
+            new PageClassification(3, DocumentType.BANK_STATEMENT, 0.9, "Page 3", List.of()),
+            new PageClassification(4, DocumentType.BANK_STATEMENT, 0.9, "Page 4", List.of()),
+            new PageClassification(5, DocumentType.BANK_STATEMENT, 0.9, "Page 5", List.of())
+        );
+
+        // When: Merging enabled (maxPages = 3)
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 3);
+
+        // Then: 2 segments (pages 0-2, pages 3-5)
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0, 1, 2);
+        assertThat(segments.get(0).getDocumentType()).isEqualTo(DocumentType.BANK_STATEMENT);
+        assertThat(segments.get(1).getPageIndices()).containsExactly(3, 4, 5);
+        assertThat(segments.get(1).getDocumentType()).isEqualTo(DocumentType.BANK_STATEMENT);
+    }
+
+    @Test
+    void testMergingDifferentTypes_splitsAtTypeBoundary() {
+        // Given: Mixed document types (2 passport, 4 bank statement)
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.PASSPORT, 0.95, "Page 0", List.of()),
+            new PageClassification(1, DocumentType.PASSPORT, 0.95, "Page 1", List.of()),
+            new PageClassification(2, DocumentType.BANK_STATEMENT, 0.9, "Page 2", List.of()),
+            new PageClassification(3, DocumentType.BANK_STATEMENT, 0.9, "Page 3", List.of()),
+            new PageClassification(4, DocumentType.BANK_STATEMENT, 0.9, "Page 4", List.of()),
+            new PageClassification(5, DocumentType.BANK_STATEMENT, 0.9, "Page 5", List.of())
+        );
+
+        // When: Merging enabled (maxPages = 3)
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 3);
+
+        // Then: 2 segments (passport limited to 2 pages, bank statement merged to 3 pages each)
+        assertThat(segments).hasSize(3);
+
+        // Passport segment (auto-limited to 2 pages)
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0, 1);
+        assertThat(segments.get(0).getDocumentType()).isEqualTo(DocumentType.PASSPORT);
+
+        // Bank statement segments
+        assertThat(segments.get(1).getPageIndices()).containsExactly(2, 3, 4);
+        assertThat(segments.get(1).getDocumentType()).isEqualTo(DocumentType.BANK_STATEMENT);
+
+        assertThat(segments.get(2).getPageIndices()).containsExactly(5);
+        assertThat(segments.get(2).getDocumentType()).isEqualTo(DocumentType.BANK_STATEMENT);
+    }
+
+    @Test
+    void testPassportTypeAutoLimitsTo2Pages() {
+        // Given: 4 consecutive passport pages
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.PASSPORT, 0.95, "Page 0", List.of()),
+            new PageClassification(1, DocumentType.PASSPORT, 0.95, "Page 1", List.of()),
+            new PageClassification(2, DocumentType.PASSPORT, 0.95, "Page 2", List.of()),
+            new PageClassification(3, DocumentType.PASSPORT, 0.95, "Page 3", List.of())
+        );
+
+        // When: Merging enabled with maxPages = 5 (but PASSPORT auto-limits to 2)
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 5);
+
+        // Then: 2 segments (passport auto-limited to 2 pages each)
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0, 1);
+        assertThat(segments.get(1).getPageIndices()).containsExactly(2, 3);
+    }
+
+    @Test
+    void testDifferentSchemas_preventsMerging() {
+        // Given: 4 pages with different schemas
+        SchemaMatchResult schema1 = new SchemaMatchResult("visa/section1", 0.8, "Match");
+        SchemaMatchResult schema2 = new SchemaMatchResult("visa/section2", 0.8, "Match");
+
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.CERTIFICATE_OF_SPONSORSHIP, 0.9, "Page 0", List.of(schema1)),
+            new PageClassification(1, DocumentType.CERTIFICATE_OF_SPONSORSHIP, 0.9, "Page 1", List.of(schema1)),
+            new PageClassification(2, DocumentType.CERTIFICATE_OF_SPONSORSHIP, 0.9, "Page 2", List.of(schema2)),
+            new PageClassification(3, DocumentType.CERTIFICATE_OF_SPONSORSHIP, 0.9, "Page 3", List.of(schema2))
+        );
+
+        // When: Merging enabled (maxPages = 4)
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 4);
+
+        // Then: 2 segments (split by schema change)
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0, 1);
+        assertThat(segments.get(0).getMatchedSchemas()).containsExactly(schema1);
+        assertThat(segments.get(1).getPageIndices()).containsExactly(2, 3);
+        assertThat(segments.get(1).getMatchedSchemas()).containsExactly(schema2);
+    }
+
+    @Test
+    void testSameSchemas_allowsMerging() {
+        // Given: 4 pages with same schemas
+        SchemaMatchResult schema = new SchemaMatchResult("visa/section1", 0.8, "Match");
+
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.CERTIFICATE_OF_SPONSORSHIP, 0.9, "Page 0", List.of(schema)),
+            new PageClassification(1, DocumentType.CERTIFICATE_OF_SPONSORSHIP, 0.9, "Page 1", List.of(schema)),
+            new PageClassification(2, DocumentType.CERTIFICATE_OF_SPONSORSHIP, 0.9, "Page 2", List.of(schema)),
+            new PageClassification(3, DocumentType.CERTIFICATE_OF_SPONSORSHIP, 0.9, "Page 3", List.of(schema))
+        );
+
+        // When: Merging enabled (maxPages = 3)
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 3);
+
+        // Then: 2 segments (merged by same schema)
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0, 1, 2);
+        assertThat(segments.get(1).getPageIndices()).containsExactly(3);
+    }
+
+    @Test
+    void testNonConsecutivePages_preventsMerging() {
+        // Given: Pages with gaps (0, 1, 3, 4 - missing page 2)
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.BANK_STATEMENT, 0.9, "Page 0", List.of()),
+            new PageClassification(1, DocumentType.BANK_STATEMENT, 0.9, "Page 1", List.of()),
+            new PageClassification(3, DocumentType.BANK_STATEMENT, 0.9, "Page 3", List.of()),
+            new PageClassification(4, DocumentType.BANK_STATEMENT, 0.9, "Page 4", List.of())
+        );
+
+        // When: Merging enabled (maxPages = 5)
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 5);
+
+        // Then: 2 segments (split at gap: pages 0-1, pages 3-4)
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0, 1);
+        assertThat(segments.get(1).getPageIndices()).containsExactly(3, 4);
+    }
+
+    @Test
+    void testEmptyPages_returnsEmptyList() {
+        List<PageClassification> pages = List.of();
+
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 3);
+
+        assertThat(segments).isEmpty();
+    }
+
+    @Test
+    void testSinglePage_createsSingleSegment() {
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.PASSPORT, 0.95, "Single page", List.of())
+        );
+
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages, 3);
+
+        assertThat(segments).hasSize(1);
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0);
+    }
+
+    @Test
+    void testBackwardCompatibility_nullMaxPagesUsesDefault() {
+        // Given: 6 consecutive pages
+        List<PageClassification> pages = List.of(
+            new PageClassification(0, DocumentType.BANK_STATEMENT, 0.9, "Page 0", List.of()),
+            new PageClassification(1, DocumentType.BANK_STATEMENT, 0.9, "Page 1", List.of()),
+            new PageClassification(2, DocumentType.BANK_STATEMENT, 0.9, "Page 2", List.of()),
+            new PageClassification(3, DocumentType.BANK_STATEMENT, 0.9, "Page 3", List.of()),
+            new PageClassification(4, DocumentType.BANK_STATEMENT, 0.9, "Page 4", List.of()),
+            new PageClassification(5, DocumentType.BANK_STATEMENT, 0.9, "Page 5", List.of())
+        );
+
+        // When: No maxPages specified (uses default = 3)
+        List<DocumentSegment> segments = SegmentMerger.mergeIntoSegments(pages);
+
+        // Then: 2 segments with default max of 3 pages
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0).getPageIndices()).containsExactly(0, 1, 2);
+        assertThat(segments.get(1).getPageIndices()).containsExactly(3, 4, 5);
+    }
+}
