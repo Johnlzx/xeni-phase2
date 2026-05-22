@@ -130,3 +130,23 @@
 .scrollbar-hide::-webkit-scrollbar {
     display: none; /* Chrome, Safari and Opera */
 }
+
+/* Thin scrollbar utility for dense work surfaces */
+.scrollbar-thin-clean {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120, 113, 108, 0.35) transparent;
+}
+.scrollbar-thin-clean::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+.scrollbar-thin-clean::-webkit-scrollbar-track {
+    background: transparent;
+}
+.scrollbar-thin-clean::-webkit-scrollbar-thumb {
+    background-color: rgba(120, 113, 108, 0.32);
+    border-radius: 999px;
+}
+.scrollbar-thin-clean::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(120, 113, 108, 0.5);
+}

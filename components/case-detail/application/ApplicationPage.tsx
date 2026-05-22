@@ -11,7 +11,6 @@ import {
   Check,
   Edit3,
   Plus,
-  Play,
   FolderOpen,
   X,
   Eye,
@@ -19,8 +18,6 @@ import {
 } from "lucide-react";
 import {
   useCaseDetailStore,
-  useEnhancedChecklistItems,
-  useEnhancedQualityIssues,
   useDocumentGroups,
 } from "@/store/case-detail-store";
 import { cn } from "@/lib/utils";
@@ -33,12 +30,11 @@ import {
 } from "@/components/ui/select";
 import { getVisaConfig } from "../overview/ApplicationCard/VisaTypeDialog";
 import { AnalysisPreviewDialog } from "../overview/ApplicationCard/AnalysisPreviewDialog";
-import { ChecklistSectionType, EnhancedChecklistItem, EnhancedQualityIssue } from "@/types/case-detail";
-import { ChecklistDetailPanel } from "./checklist/ChecklistDetailPanel";
-import { SendChecklistSummaryModal } from "./checklist/SendChecklistSummaryModal";
+import { ChecklistSectionType, EnhancedChecklistItem } from "@/types/case-detail";
 import { CaseAssessmentForm } from "./CaseAssessmentForm";
 import { ProgressRing } from "../shared/ProgressRing";
 import { AddReferenceDocModal } from "../shared/AddReferenceDocModal";
+import { FactCheckWorkspace } from "./FactCheckWorkspace";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -103,23 +99,6 @@ function EmptyStateLayout({
 }
 
 
-
-// Form Pilot button - fixed at sidebar bottom
-function FormPilotButton() {
-  const launchFormPilot = useCaseDetailStore((state) => state.launchFormPilot);
-
-  return (
-    <div className="shrink-0 px-3 py-3 border-t border-stone-100">
-      <button
-        onClick={launchFormPilot}
-        className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-[#0E4268] text-white hover:bg-[#0a3555] transition-colors"
-      >
-        <Play className="size-3.5" />
-        Form Pilot
-      </button>
-    </div>
-  );
-}
 
 // Analyzing skeleton
 function AnalyzingSkeleton() {
@@ -761,80 +740,9 @@ export function ApplicationPage() {
   const selectedVisaType = useCaseDetailStore((state) => state.selectedVisaType);
   const questionnaireAnswers = useCaseDetailStore((state) => state.questionnaireAnswers);
   const applications = useCaseDetailStore((state) => state.applications);
-  const enhancedItems = useEnhancedChecklistItems();
-  const enhancedIssues = useEnhancedQualityIssues();
-
-  const visaConfig = selectedVisaType ? getVisaConfig(selectedVisaType) : null;
-
-  const [selectedSectionId, setSelectedSectionId] = useState<ChecklistSectionType | "assessment" | null>(null);
-  const [showSendSummaryModal, setShowSendSummaryModal] = useState(false);
-
-  const handleSectionSelect = (sectionId: ChecklistSectionType | "assessment") => {
-    setSelectedSectionId(sectionId);
-  };
 
   // Check if questionnaire needs to be shown - show when visa is selected but questionnaire not completed
   const needsQuestionnaire = selectedVisaType && Object.keys(questionnaireAnswers).length === 0;
-  const hasAnsweredQuestionnaire = Object.keys(questionnaireAnswers).length > 0;
-
-  // Group items by section
-  const sections = useMemo(() => {
-    const grouped = new Map<ChecklistSectionType, EnhancedChecklistItem[]>();
-
-    enhancedItems.forEach((item) => {
-      const existing = grouped.get(item.section) || [];
-      existing.push(item);
-      grouped.set(item.section, existing);
-    });
-
-    return Array.from(grouped.entries()).map(([sectionType, items]) => {
-      const config = SECTION_CONFIG[sectionType];
-      const completedCount = items.filter((i) => i.status === "complete").length;
-
-      // Missing data: items without value (check for empty/whitespace strings too)
-      const missingDataCount = items.filter((i) => !i.value?.trim()).length;
-
-      // Collect all unique evidence from items
-      const evidenceMap = new Map<string, { isUploaded: boolean; name: string }>();
-      items.forEach((item) => {
-        item.requiredEvidence?.forEach((ev) => {
-          if (!evidenceMap.has(ev.id)) {
-            evidenceMap.set(ev.id, { isUploaded: ev.isUploaded, name: ev.name });
-          }
-        });
-      });
-
-      // Reference docs: passport, CoS, etc. (used for data extraction, not counted as "docs needed")
-      const referenceKeywords = ["passport", "cos", "certificate of sponsorship", "biometric"];
-
-      // Missing evidence: only count supporting documents (not reference docs) that are not uploaded
-      const missingEvidenceCount = Array.from(evidenceMap.values()).filter((ev) => {
-        const isReference = referenceKeywords.some((kw) => ev.name.toLowerCase().includes(kw));
-        return !isReference && !ev.isUploaded;
-      }).length;
-
-      return {
-        id: sectionType,
-        title: config.title,
-        items,
-        completedCount,
-        totalCount: items.length,
-        missingDataCount,
-        missingEvidenceCount,
-      };
-    });
-  }, [enhancedItems]);
-
-  const selectedSection = useMemo(() => {
-    if (!selectedSectionId) return null;
-    return sections.find((s) => s.id === selectedSectionId) ?? null;
-  }, [selectedSectionId, sections]);
-
-  const selectedSectionIssues = useMemo(() => {
-    if (!selectedSection) return [];
-    const sectionItemIds = selectedSection.items.map((item) => item.id);
-    return enhancedIssues.filter((issue) => sectionItemIds.includes(issue.linkedChecklistItemId));
-  }, [selectedSection, enhancedIssues]);
 
   // No applications and no visa type selected — show empty state
   const hasNoApplicationContext = applications.length === 0 && !selectedVisaType;
@@ -861,120 +769,7 @@ export function ApplicationPage() {
           /* Case Assessment - structured form with pre-filled data */
           <CaseAssessmentForm visaType={selectedVisaType} />
         ) : lastAnalysisAt ? (
-          <>
-            {/* Checklist Sidebar - rounded container */}
-            <div className="w-56 shrink-0 bg-white rounded-xl border border-stone-200 flex flex-col overflow-hidden">
-              {/* Checklist header with progress bar */}
-              <div className="shrink-0 px-4 py-3 border-b border-stone-100">
-                <h4 className="text-xs font-semibold text-stone-600 uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                  <span>Checklist</span>
-                  {visaConfig && (
-                    <>
-                      <span className="text-stone-300">·</span>
-                      <span className="normal-case tracking-normal">{visaConfig.shortName}</span>
-                    </>
-                  )}
-                </h4>
-
-                {/* Progress bar */}
-                {(() => {
-                  const totalItems = sections.reduce((acc, s) => acc + s.totalCount, 0);
-                  const totalComplete = sections.reduce((acc, s) => acc + s.completedCount, 0);
-                  const totalMissingData = sections.reduce((acc, s) => acc + s.missingDataCount, 0);
-                  const totalMissingEvidence = sections.reduce((acc, s) => acc + s.missingEvidenceCount, 0);
-
-                  const completePercent = totalItems > 0 ? (totalComplete / totalItems) * 100 : 0;
-
-                  return (
-                    <>
-                      {/* Single color progress bar - data completion only */}
-                      <div className="h-2 rounded-full overflow-hidden bg-stone-200 mb-2">
-                        <div
-                          className="h-full bg-[#0E4268] rounded-full transition-all"
-                          style={{ width: `${completePercent}%` }}
-                        />
-                      </div>
-
-                      {/* Stats */}
-                      <div className="flex items-center text-[10px]">
-                        <span className="text-stone-600 font-medium">{Math.round(completePercent)}% Complete</span>
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-              {/* Checklist items - scrollable if needed */}
-              <div className="flex-1 overflow-y-auto">
-                {/* Case Assessment - permanent item, styled like ChecklistSidebarItem */}
-                <button
-                  onClick={() => handleSectionSelect("assessment")}
-                  className={cn(
-                    "w-full flex items-center gap-2 px-3 py-2.5 text-left transition-colors border-l-2",
-                    selectedSectionId === "assessment"
-                      ? "bg-stone-100 border-[#0E4268]"
-                      : "hover:bg-stone-50 border-transparent"
-                  )}
-                >
-                  <div className="shrink-0">
-                    {hasAnsweredQuestionnaire ? (
-                      <CheckCircle2 className="size-4 text-emerald-500" />
-                    ) : (
-                      <Circle className="size-4 text-stone-300" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={cn(
-                      "text-sm font-medium truncate",
-                      selectedSectionId === "assessment" ? "text-[#0E4268]" : "text-stone-700"
-                    )}>
-                      Case Assessment
-                    </p>
-                    <p className={cn(
-                      "text-[10px] truncate",
-                      hasAnsweredQuestionnaire ? "text-emerald-600" : "text-stone-400"
-                    )}>
-                      {hasAnsweredQuestionnaire ? "Complete" : "Required"}
-                    </p>
-                  </div>
-                </button>
-
-                {/* Divider */}
-                <div className="mx-3 my-1.5 border-t border-stone-100" />
-
-                {/* Regular checklist sections */}
-                {sections.map((section) => (
-                  <ChecklistSidebarItem
-                    key={section.id}
-                    section={section}
-                    isSelected={selectedSectionId === section.id}
-                    onClick={() => handleSectionSelect(section.id)}
-                  />
-                ))}
-              </div>
-
-              {/* Form Pilot - fixed at sidebar bottom */}
-              <FormPilotButton />
-            </div>
-
-            {/* Detail Panel - rounded container */}
-            <div className="flex-1 flex flex-col bg-white rounded-xl border border-stone-200 overflow-hidden">
-              {/* Detail content */}
-              <div className="flex-1 min-h-0 overflow-hidden">
-                {selectedSectionId === "assessment" && selectedVisaType ? (
-                  <AssessmentDetailPanel visaType={selectedVisaType} />
-                ) : selectedSection ? (
-                  <ChecklistDetailPanel
-                    sectionTitle={selectedSection.title}
-                    sectionId={selectedSection.id}
-                    items={selectedSection.items}
-                    issues={selectedSectionIssues}
-                  />
-                ) : (
-                  <EmptyDetailPanel />
-                )}
-              </div>
-            </div>
-          </>
+          <FactCheckWorkspace />
         ) : (
           /* Empty state - rounded container */
           <div className="flex-1 bg-white rounded-xl border border-stone-200 overflow-hidden">
@@ -982,15 +777,6 @@ export function ApplicationPage() {
           </div>
         )}
       </div>
-
-      {/* Send Summary to Client Modal */}
-      {showSendSummaryModal && (
-        <SendChecklistSummaryModal
-          items={enhancedItems}
-          issues={enhancedIssues}
-          onClose={() => setShowSendSummaryModal(false)}
-        />
-      )}
 
     </div>
   );
